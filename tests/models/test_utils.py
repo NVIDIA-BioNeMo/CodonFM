@@ -31,7 +31,7 @@ class TestConstructPretrainedConfig:
     def test_with_dict(self):
         config_dict = {"hidden_size": 256, "num_hidden_layers": 6, "num_attention_heads": 32}
         encodon_config = construct_pretrained_config(config_dict, EnCodonConfig)
-        
+
         assert isinstance(encodon_config, EnCodonConfig)
         assert encodon_config.hidden_size == 256
         assert encodon_config.num_hidden_layers == 6
@@ -42,10 +42,10 @@ class TestConstructPretrainedConfig:
         class MockConfig:
             hidden_size = 144
             # missing other attributes
-        
+
         mock_config = MockConfig()
         encodon_config = construct_pretrained_config(mock_config, EnCodonConfig)
-        
+
         assert encodon_config.hidden_size == 144
         assert encodon_config.num_attention_heads == 12 # default value
 
@@ -63,7 +63,7 @@ class TestCosineScheduler:
             num_training_steps=1000,
             num_cycles=0.5,
         )
-        
+
         # Warmup phase
         assert lr_lambda(50) == pytest.approx(0.5)
         # End of warmup
@@ -79,7 +79,7 @@ class TestCosineScheduler:
         model = nn.Linear(10, 2)
         optimizer = Adam(model.parameters(), lr=0.1)
         scheduler = get_cosine_schedule_with_warmup(optimizer, 100, 1000)
-        
+
         assert isinstance(scheduler, torch.optim.lr_scheduler.LambdaLR)
 
 
@@ -94,9 +94,9 @@ class TestGetDecayParameterNames:
                 self.bias_param = nn.Parameter(torch.zeros(10))
 
         model = MockModel()
-        
+
         decay_params = get_decay_parameter_names(model)
-        
+
         assert "layer1.weight" in decay_params
         assert "embedding.weight" not in decay_params
         assert "norm.weight" not in decay_params
@@ -107,4 +107,4 @@ class TestGetDecayParameterNames:
         # so it depends on the matching logic. The current logic uses 'in'.
         # Let's check the code: `any(forbidden in k.lower() for forbidden in disallowed_layer_names)`
         # 'bias' is in 'bias_param'.
-        assert "bias_param" not in decay_params 
+        assert "bias_param" not in decay_params

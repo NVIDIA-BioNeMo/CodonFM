@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "codon-fm"
-version = "1.1"
+version = "2.0"
 description = "Foundation models for codon sequences"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -46,6 +46,9 @@ dependencies = [
     "pyfaidx==0.9.0.4",
     "biopython==1.88",
     "pybigwig==0.3.26",
+    "pillow==13.0.0",
+    "soupsieve==4.1.3",
+    "aiohttp==3.14.5",
     "setuptools==83.0.0",
     "protobuf==7.36.2",
     "grpcio-tools==1.84.0",
@@ -85,7 +88,7 @@ constraint-dependencies = [
     "cuda-pathfinder==1.8.1",
     # Indirect dependencies preinstalled in the image. pip keeps these versions
     # because they satisfy the requested ranges, so the lock records them too.
-    "aiohttp==3.14.3",
+    "aiohttp==3.14.5",
     "charset-normalizer==3.5.1",
     "filelock==3.32.7",
     "fonttools==4.65.0",
@@ -114,7 +117,7 @@ constraint-dependencies = [
     "regex==2026.9.10",
     "rpds-py==2026.6.3",
     "six==1.16.0",
-    "soupsieve==2.9.2",
+    "soupsieve==4.1.3",
     "tzdata==2026.4",
     "wcwidth==0.8.3",
     # Installed by the image's OS package manager (Debian), not pip.

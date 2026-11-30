@@ -52,14 +52,14 @@ class TestEncoderLayer:
             batch_size = 2
             seq_len = 16
             hidden_size = config.hidden_size
-            
+
             hidden_states = torch.randn(batch_size, seq_len, hidden_size).to(device)
             attention_mask = torch.ones(batch_size, 1, 1, seq_len).to(device)
-            
+
             output = encoder_layer(hidden_states, attention_mask)
-            
+
             assert output.shape == (batch_size, seq_len, hidden_size)
-            
+
             # Verify MHA was called correctly
             mock_mha_instance.assert_called_once()
             args, kwargs = mock_mha_instance.call_args
@@ -68,22 +68,22 @@ class TestEncoderLayer:
 
     def test_ffn_block(self, encoder_layer, config, device):
         # We can test the FFN block somewhat in isolation by passing a tensor through it
-        
+
         # Let's test the logic inside the forward pass directly.
         # Create a dummy input for the FFN part
         ffn_input = torch.randn(2, 16, config.hidden_size).to(device)
-        
+
         # Manually trace the FFN part of the forward pass
         ff_hidden_states = encoder_layer.pre_ffn_layer_norm(ffn_input)
         ff_hidden_states = encoder_layer.intermediate_dense(ff_hidden_states)
         assert ff_hidden_states.shape[-1] == config.intermediate_size
-        
+
         ff_hidden_states = encoder_layer.intermediate_act_fn(ff_hidden_states)
         ff_hidden_states = encoder_layer.post_ffn_layer_norm(ff_hidden_states)
         ff_hidden_states = encoder_layer.output_dense(ff_hidden_states)
         assert ff_hidden_states.shape[-1] == config.hidden_size
-        
+
         ff_hidden_states = encoder_layer.ffn_dropout(ff_hidden_states)
-        
+
         layer_output = ff_hidden_states + ffn_input
         assert layer_output.shape == ffn_input.shape

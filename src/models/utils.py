@@ -28,7 +28,7 @@ def construct_pretrained_config(config, pretrained_config_class=EnCodonConfig):
     Excludes any attributes that start with '_' or are callable.
     Ensures that all required attributes are present in the config_dict by checking against the default config.
     If an attribute is missing, it is set to the default value from the default config.
-    
+
     Args:
         config: A config object with dot accessible attributes.
         pretrained_config_class: An optional config class to use for constructing the config object.
@@ -37,7 +37,7 @@ def construct_pretrained_config(config, pretrained_config_class=EnCodonConfig):
         A configuration object.
     """
     # - convert config object to dictionary
-    
+
     config_dict = {
         key: (getattr(config, key) if hasattr(config, key) else config[key])
         for key in (config.keys() if isinstance(config, dict) else dir(config))
@@ -130,7 +130,7 @@ def get_decay_parameter_names(
     Returns:
         list[str]: A list of fully qualified parameter names to apply weight decay to.
     """
-    
+
     if none_applicable_layer_types is None:
         none_applicable_layer_types = [nn.LayerNorm, nn.Embedding]
     if disallowed_layer_names is None:

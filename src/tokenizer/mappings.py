@@ -91,7 +91,7 @@ class _CODON_TABLE:
     def __getitem__(self, type_: str) -> Dict[str, str]:
         assert type_.lower() in ["rna", "dna"], f"Invalid type: {type_}"
         return self.RNA if type_.lower() == "rna" else self.DNA
-    
+
 class _AA_TABLE:
     RNA: Dict[str, List[str]] = {
         aa: [k for k, v in CODON_TO_AA.items() if v == aa]

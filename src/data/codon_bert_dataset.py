@@ -24,12 +24,12 @@ class CodonBertDataset(Dataset):
     - id: Unique identifier for each sequence
     - value: Target value/label for the sequence (configurable)
     - ref_seq: Reference DNA/RNA sequence (configurable, U will be converted to T)
-    
+
     Optional columns:
     - split: Data split indicator ('train', 'val', 'test')
     """
     OPTIONAL_COLUMNS = ['split']
-    
+
     def __init__(
         self,
         data_path,
@@ -42,7 +42,7 @@ class CodonBertDataset(Dataset):
     ):
         """
         Initialize the CodonBertDataset.
-        
+
         Args:
             data_path (str): Path to the CSV file containing the dataset.
                            Must contain columns: 'id', value_col, ref_seq_col
@@ -52,13 +52,13 @@ class CodonBertDataset(Dataset):
             split_name (str, optional): Which data split to use. Options:
                                       - 'all': Use entire dataset
                                       - 'train': Use only training split
-                                      - 'val': Use only validation split  
+                                      - 'val': Use only validation split
                                       - 'test': Use only test split
                                       Defaults to 'all'
             value_col (str, optional): Column name for target values. Defaults to 'value'
             ref_seq_col (str, optional): Column name for sequences. Defaults to 'ref_seq'
             **kwargs: Additional keyword arguments (currently unused)
-        
+
         Raises:
             FileNotFoundError: If data_path does not exist
             KeyError: If required columns are missing from the CSV
@@ -67,13 +67,13 @@ class CodonBertDataset(Dataset):
         self.data = pd.read_csv(data_path)
         self.value_col = value_col
         self.ref_seq_col = ref_seq_col
-        
+
         # Validate required columns exist
         required_columns = ['id', self.value_col, self.ref_seq_col]
         missing_cols = [col for col in required_columns if col not in self.data.columns]
         if missing_cols:
             raise KeyError(f"Missing required columns: {missing_cols}")
-        
+
         self.data[self.ref_seq_col] = self.data[self.ref_seq_col].str.replace('U', 'T')
         self.data = self.data.reset_index(drop=True)
         self.tokenizer = tokenizer
@@ -88,7 +88,7 @@ class CodonBertDataset(Dataset):
 
     def __len__(self):
         return len(self.data)
-    
+
     def __getitem__(self, idx):
         sequence = self.data.iloc[idx][self.ref_seq_col]
         items = self.process_item(sequence, tokenizer=self.tokenizer)

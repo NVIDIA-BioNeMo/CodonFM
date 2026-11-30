@@ -62,12 +62,12 @@ class MutationDataset(torch.utils.data.Dataset):
         self.seed = seed
         self.extract_seq = extract_seq
         self.label_col = label_col
-        
+
         if not extract_seq:
             self.data = self.pre_process(data)
         else:
             self.data = data
-        
+
         self.train_idx, self.val_idx, self.test_idx = None, None, None
         if not train_val_test_ratio is None:
             assert train_val_test_ratio is not None, "train_val_test_ratio must be provided for training"
@@ -81,15 +81,15 @@ class MutationDataset(torch.utils.data.Dataset):
         else:
             self.idxs = np.arange(len(self.data))
             self.train_idx, self.val_idx, self.test_idx = self.idxs, self.idxs, self.idxs
-    
+
     def __len__(self) -> int:
         return len(self.idxs)
-    
+
     def pre_process(self, data: pd.DataFrame) -> pd.DataFrame:
         mask = data[self.codon_pos_col] < self.adjusted_context_length
         data = data[mask]
         return data
-    
+
     def __getitem__(self, idx: int) -> Dict[str, Any]:
         idx = self.idxs[idx]
         row = self.data.iloc[idx]
@@ -113,7 +113,7 @@ class MutationDataset(torch.utils.data.Dataset):
         if self.label_col is not None:
             item[MetadataFields.LABELS] = row[self.label_col]
         return item
-    
+
     def load_train_val_test_indices(
             self,
             data_path: str,
@@ -189,7 +189,7 @@ class MutationDataset(torch.utils.data.Dataset):
         self.process_item = process_item
         self.idxs = self.train_idx
         return self
-    
+
     def get_validation(self, process_item):
         """modifies indices to correspond to `valid` split"""
         assert self.val_idx is not None, "val_idx is not loaded"
@@ -197,7 +197,7 @@ class MutationDataset(torch.utils.data.Dataset):
         copy.process_item = process_item
         copy.idxs = self.val_idx
         return copy
-    
+
     def get_test(self, process_item):
         """modifies indices to correspond to `test` split"""
         assert self.test_idx is not None, "test_idx is not loaded"
@@ -226,7 +226,7 @@ def collate_fn(batch):
 
 class FastRefAlt:
     """Returns subsequence described by location (coding sequence start position, mutation relative distance)."""
-   
+
     def __init__(self, context_length=None, nan_codon="NA"):
         """
         Initialize the FastRefAlt.

@@ -44,10 +44,10 @@ class EncodonInference(BaseInference):
         if self.model is not None:
             return
         self.tokenizer = Tokenizer()
-        
+
         state_dict = None
         hparams = None
-        
+
         # Expect a full file path to either a .ckpt or a .safetensors file
         model_path = Path(self.model_path)
         if model_path.suffix.lower() not in [".ckpt", ".safetensors"]:
@@ -110,11 +110,11 @@ class EncodonInference(BaseInference):
         # The hparams from lightning checkpoint might be nested.
         if 'hparams' in hparams:
             hparams = hparams['hparams']
-        
+
         # For inference we don't need optimizer and scheduler, but EncodonPL expects them.
         def dummy_optimizer(params):
             return torch.optim.Adam(params)
-        
+
         hparams['optimizer'] = dummy_optimizer
         hparams['scheduler'] = None
 
@@ -122,7 +122,7 @@ class EncodonInference(BaseInference):
         self.model.configure_model(state_dict=state_dict)
         self.model.to(self.device)
         self.model.eval()
-        
+
     def predict_mlm(self, batch, ids=None) -> Dict[str, np.ndarray]:
         """
         Predict masked tokens in a batch.
@@ -150,9 +150,9 @@ class EncodonInference(BaseInference):
             preds = preds[mask]
             preds = preds.cpu().numpy()
             y = y.cpu().numpy()
-            
+
         return MaskedLMOutput(preds=preds, labels=y, ids=ids)
-        
+
     def predict_mutation(self, batch, ids=None) -> Dict[str, np.ndarray]:
         """
         Score variants by comparing log probabilities at the mutation position.
@@ -221,7 +221,7 @@ class EncodonInference(BaseInference):
                 embeddings = embeddings.float()
             embeddings = embeddings[:, 0, :].cpu().numpy()
         return EmbeddingOutput(embeddings=embeddings, ids=ids)
-    
+
     def predict_fitness(self, batch, ids=None) -> Dict[str, np.ndarray]:
         """
         Compute sequence fitness as mean log-likelihood of tokens.
@@ -243,7 +243,7 @@ class EncodonInference(BaseInference):
             preds = output.logits
             if preds.dtype != torch.float:
                 preds = preds.float()
-            
+
             log_probs = torch.nn.functional.log_softmax(preds, dim=-1)
             selected_log_probs = log_probs.gather(-1, batch[MetadataFields.INPUT_IDS].unsqueeze(-1)).squeeze(-1)
             non_padding_mask = batch[MetadataFields.INPUT_IDS] != self.tokenizer.pad_token_id
@@ -258,27 +258,27 @@ class EncodonInference(BaseInference):
         with torch.no_grad():
             if not hasattr(self.model.model, 'cross_attention_head') or not hasattr(self.model.model, 'cross_attention_input_proj'):
                 raise ValueError("Model does not have downstream cross-attention heads. Ensure the model was trained with use_downstream_head=True.")
-            
+
             if MetadataFields.ATTENTION_MASK not in batch:
                 raise ValueError(f"Batch missing required field: {MetadataFields.ATTENTION_MASK}")
-            
+
             output = self.model(batch)
             hidden_states = output.last_hidden_state
             attention_mask = batch[MetadataFields.ATTENTION_MASK]
-            
+
             projected_states = self.model.model.cross_attention_input_proj(hidden_states)
             query_input = projected_states[:, 0, :]
             key_value_input = projected_states
             preds = self.model.model.cross_attention_head(query_input, key_value_input, attention_mask)
-            
+
             loss_type = getattr(self.model.hparams, 'loss_type', 'regression')
-            
+
             if loss_type == "classification":
                 preds_float = preds.float()
                 probabilities = torch.nn.functional.softmax(preds_float, dim=-1).cpu().numpy()
                 predicted_classes = preds_float.argmax(dim=-1).cpu().numpy()
                 preds_np = preds_float.cpu().numpy()
-                
+
                 return DownstreamPredictionOutput(
                     predictions=preds_np,
                     probabilities=probabilities,
@@ -308,6 +308,6 @@ class EncodonInference(BaseInference):
             predict = self.predict_downstream
         else:
             raise ValueError(f"Unsupported task type: {self.task_type}")
-        
+
         outputs = predict(batch, ids)
         return outputs

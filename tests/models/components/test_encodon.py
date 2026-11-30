@@ -59,7 +59,7 @@ class TestEnCodon:
         assert extended_2d.shape == (1, 1, 1, 3)
         assert extended_2d[0, 0, 0, 2] < -1000 # Masked position
         assert extended_2d[0, 0, 0, 0] == 0    # Unmasked position
-        
+
         # Test 3D mask
         mask_3d = torch.ones(1, 3, 3)
         extended_3d = encodon_model._get_extended_attention_mask(
@@ -74,18 +74,18 @@ class TestEnCodon:
         mock_layer_instance.side_effect = lambda hidden_states, attention_mask: hidden_states
 
         model = EnCodon(config)
-        
+
         batch_size = 2
         seq_len = 16
         input_ids = torch.randint(0, config.vocab_size, (batch_size, seq_len))
         attention_mask = torch.ones(batch_size, seq_len)
-        
+
         output = model(input_ids, attention_mask)
-        
+
         assert isinstance(output.logits, torch.Tensor)
         assert output.logits.shape == (batch_size, seq_len, config.vocab_size)
         assert output.last_hidden_state.shape == (batch_size, seq_len, config.hidden_size)
-        
+
         # Check that layers were called
         assert mock_layer_instance.call_count == config.num_hidden_layers
 

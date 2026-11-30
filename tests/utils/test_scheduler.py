@@ -119,4 +119,4 @@ class TestLinearSchedulerWithWarmupLRLambda:
         val = linear_scheduler_with_warmup_lr_lambda(
             iteration=10000, warmup_iterations=1000, total_iterations=10000
         )
-        assert val == pytest.approx(0.0) 
+        assert val == pytest.approx(0.0)

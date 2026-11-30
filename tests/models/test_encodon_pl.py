@@ -117,14 +117,14 @@ def mock_xformers_attention():
         # Simple mock implementation that returns the expected shape
         batch_size, seq_len, num_heads, head_dim = query.shape
         return torch.randn(batch_size, seq_len, num_heads, head_dim, dtype=query.dtype, device=query.device)
-    
+
     with patch('xformers.ops.memory_efficient_attention', side_effect=mock_attention):
         yield
 
 
 class TestEncodonPLBasic:
     """Basic tests for EncodonPL model initialization and configuration"""
-    
+
     def test_model_initialization_basic(self, base_config):
         """Test basic model initialization without LoRA or downstream head"""
         model = EncodonPL(**base_config)
@@ -134,14 +134,14 @@ class TestEncodonPLBasic:
         assert model.hparams.loss_type == 'regression'
         assert model.hparams.use_downstream_head is False
         assert model.model is None  # Model not configured yet
-        
+
     def test_model_initialization_with_language_modeling_loss(self, base_config):
         """Test model initialization with language modeling loss (no downstream head)"""
         model = EncodonPL(**base_config)
         assert isinstance(model.loss, nn.CrossEntropyLoss)
         assert model.loss.ignore_index == -100
         assert model.task_type == 'language_modeling'
-        
+
     def test_model_initialization_with_regression_loss(self, base_config):
         """Test model initialization with regression loss and downstream head"""
         base_config['loss_type'] = 'regression'
@@ -149,7 +149,7 @@ class TestEncodonPLBasic:
         model = EncodonPL(**base_config)
         assert isinstance(model.loss, nn.MSELoss)
         assert model.task_type == 'regression'
-        
+
     def test_model_initialization_with_classification_loss(self, base_config):
         """Test model initialization with classification loss and downstream head"""
         base_config['loss_type'] = 'classification'
@@ -157,53 +157,53 @@ class TestEncodonPLBasic:
         model = EncodonPL(**base_config)
         assert isinstance(model.loss, nn.CrossEntropyLoss)
         assert model.task_type == 'classification'
-        
+
     def test_invalid_loss_type_raises_error(self, base_config):
         """Test that invalid loss type raises ValueError"""
         base_config['loss_type'] = 'invalid_loss'
         base_config['use_downstream_head'] = True
         with pytest.raises(ValueError, match="Unknown loss type"):
             EncodonPL(**base_config)
-    
+
 class TestEncodonPLLoRA:
     """Tests for LoRA functionality in EncodonPL"""
-    
+
     def test_lora_initialization(self, base_config, mock_xformers_attention):
         """Test LoRA configuration during model initialization"""
         base_config['finetune_strategy'] = 'lora'
         base_config['lora'] = True
         model = EncodonPL(**base_config)
         model.configure_model()
-        
+
         # Check that PEFT model was applied
         assert hasattr(model.model, 'peft_config')
         assert model.model.peft_config['default'].peft_type.name == 'LORA'
         assert model.model.peft_config['default'].r == 16
         assert model.model.peft_config['default'].lora_alpha == 32.0
         assert model.model.peft_config['default'].lora_dropout == 0.1
-        
+
     def test_lora_target_modules(self, base_config, mock_xformers_attention):
         """Test that LoRA targets the correct modules"""
         base_config['finetune_strategy'] = 'lora'
         base_config['lora'] = True
         model = EncodonPL(**base_config)
         model.configure_model()
-        
+
         expected_targets = ["query", "value", "intermediate_dense"]
         actual_targets = model.model.peft_config['default'].target_modules
         assert set(actual_targets) == set(expected_targets)
-        
+
     def test_lora_cls_head_trainable(self, base_config, mock_xformers_attention):
         """Test that classification head remains trainable with LoRA"""
         base_config['finetune_strategy'] = 'lora'
         base_config['lora'] = True
         model = EncodonPL(**base_config)
         model.configure_model()
-        
+
         # Check that cls parameters are trainable
         cls_params_trainable = any(param.requires_grad for param in model.model.cls.parameters())
         assert cls_params_trainable, "Classification head should remain trainable with LoRA"
-        
+
     def test_lora_downstream_head_trainable(self, base_config, mock_xformers_attention):
         """Test that downstream heads remain trainable with LoRA"""
         base_config['finetune_strategy'] = 'lora'
@@ -212,13 +212,13 @@ class TestEncodonPLLoRA:
         base_config['loss_type'] = 'regression'
         model = EncodonPL(**base_config)
         model.configure_model()
-        
+
         # Check that downstream head parameters are trainable
         proj_params_trainable = any(param.requires_grad for param in model.model.cross_attention_input_proj.parameters())
         head_params_trainable = any(param.requires_grad for param in model.model.cross_attention_head.parameters())
         assert proj_params_trainable, "Cross attention input projection should remain trainable with LoRA"
         assert head_params_trainable, "Cross attention head should remain trainable with LoRA"
-        
+
     def test_lora_parameter_count_changes(self, base_config, mock_xformers_attention):
         """Test that LoRA changes the parameter count"""
         # Create model without LoRA (using full strategy)
@@ -227,87 +227,87 @@ class TestEncodonPLLoRA:
         model_no_lora = EncodonPL(**base_config)
         model_no_lora.configure_model()
         total_params_no_lora = sum(p.numel() for p in model_no_lora.model.parameters())
-        
+
         # Create model with LoRA
         base_config['finetune_strategy'] = 'lora'
         base_config['lora'] = True
         model_with_lora = EncodonPL(**base_config)
         model_with_lora.configure_model()
         total_params_with_lora = sum(p.numel() for p in model_with_lora.model.parameters())
-        
+
         # LoRA should add parameters
         assert total_params_with_lora > total_params_no_lora
-        
+
     def test_lora_forward_pass(self, base_config, sample_batch, mock_xformers_attention):
         """Test forward pass with LoRA enabled"""
         base_config['finetune_strategy'] = 'lora'
         base_config['lora'] = True
         model = EncodonPL(**base_config)
         model.configure_model()
-        
+
         # Test forward pass
         output = model.forward(sample_batch)
         assert output.logits is not None
         assert output.logits.shape == (2, 128, 69)  # batch_size, seq_len, vocab_size
-        
+
     def test_lora_strategy_configuration(self, base_config, mock_xformers_attention):
         """Test LoRA with finetune_strategy='lora'"""
         base_config['finetune_strategy'] = 'lora'
         base_config['lora'] = True
         model = EncodonPL(**base_config)
         model.configure_model()
-        
+
         # Check that LoRA is applied
         assert hasattr(model.model, 'peft_config')
-        
+
         # Check that cls head is trainable
         cls_params_trainable = any(param.requires_grad for param in model.model.cls.parameters())
         assert cls_params_trainable, "Classification head should be trainable"
-        
+
         # Check that LoRA parameters are trainable
         lora_params_trainable = any(
-            'lora' in name and param.requires_grad 
+            'lora' in name and param.requires_grad
             for name, param in model.model.named_parameters()
         )
         assert lora_params_trainable, "Some LoRA parameters should be trainable"
-        
+
     def test_lora_state_dict_loading(self, base_config, mock_xformers_attention):
         """Test loading state dict with LoRA parameters"""
         base_config['finetune_strategy'] = 'lora'
         base_config['lora'] = True
         model = EncodonPL(**base_config)
         model.configure_model()
-        
+
         # Create a mock state dict with LoRA parameters
         state_dict = model.state_dict()
         lora_keys = [k for k in state_dict.keys() if 'lora' in k]
         assert len(lora_keys) > 0, "Should have LoRA parameters in state dict"
-        
+
         # Test loading the state dict
         new_model = EncodonPL(**base_config)
         new_model.configure_model(state_dict)
-        
+
         # Verify that LoRA was applied
         assert hasattr(new_model.model, 'peft_config')
 
 
 class TestEncodonPLDownstreamHead:
     """Tests for downstream head functionality with cross-attention"""
-    
+
     def test_downstream_head_creation_regression(self, base_config, mock_xformers_attention):
         """Test that downstream heads are created for regression tasks"""
         base_config['use_downstream_head'] = True
         base_config['loss_type'] = 'regression'
         model = EncodonPL(**base_config)
         model.configure_model()
-        
+
         assert hasattr(model.model, 'cross_attention_input_proj')
         assert hasattr(model.model, 'cross_attention_head')
         assert isinstance(model.model.cross_attention_input_proj, nn.Linear)
-        
+
         # Check that regression head outputs single value
         assert model.model.cross_attention_head.output.out_features == 1
-        
+
     def test_downstream_head_creation_classification(self, base_config, mock_xformers_attention):
         """Test that downstream heads are created for classification tasks"""
         base_config['use_downstream_head'] = True
@@ -315,43 +315,43 @@ class TestEncodonPLDownstreamHead:
         base_config['num_classes'] = 3
         model = EncodonPL(**base_config)
         model.configure_model()
-        
+
         assert hasattr(model.model, 'cross_attention_input_proj')
         assert hasattr(model.model, 'cross_attention_head')
-        
+
         # Check that classification head outputs correct number of classes
         assert model.model.cross_attention_head.output.out_features == 3
-        
+
     def test_downstream_head_forward_pass_regression(self, base_config, sample_regression_batch, mock_xformers_attention):
         """Test forward pass with downstream head for regression"""
         base_config['use_downstream_head'] = True
         base_config['loss_type'] = 'regression'
         model = EncodonPL(**base_config)
         model.configure_model()
-        
+
         # Test model step
         loss, preds, targets = model.model_step(sample_regression_batch)
-        
+
         assert isinstance(loss, torch.Tensor)
         assert loss.ndim == 0  # Scalar loss
         assert preds.shape == (2,)  # batch_size predictions
         assert targets.shape == (2,)  # batch_size targets
-        
+
     def test_downstream_head_forward_pass_classification(self, base_config, sample_classification_batch, mock_xformers_attention):
         """Test forward pass with downstream head for classification"""
         base_config['use_downstream_head'] = True
         base_config['loss_type'] = 'classification'
         model = EncodonPL(**base_config)
         model.configure_model()
-        
+
         # Test model step
         loss, preds, targets = model.model_step(sample_classification_batch)
-        
+
         assert isinstance(loss, torch.Tensor)
         assert loss.ndim == 0  # Scalar loss
         assert preds.shape == (2, 2)  # batch_size, num_classes predictions
         assert targets.shape == (2,)  # batch_size targets
-        
+
     def test_downstream_head_with_head_only_random(self, base_config, mock_xformers_attention):
         """Test downstream head with head_only_random finetune strategy"""
         base_config['use_downstream_head'] = True
@@ -360,23 +360,23 @@ class TestEncodonPLDownstreamHead:
         base_config['lora'] = False
         model = EncodonPL(**base_config)
         model.configure_model()
-        
+
         # Check that downstream heads exist and are trainable
         assert hasattr(model.model, 'cross_attention_input_proj')
         assert hasattr(model.model, 'cross_attention_head')
-        
+
         proj_params_trainable = any(param.requires_grad for param in model.model.cross_attention_input_proj.parameters())
         head_params_trainable = any(param.requires_grad for param in model.model.cross_attention_head.parameters())
         assert proj_params_trainable, "Cross attention input projection should be trainable"
         assert head_params_trainable, "Cross attention head should be trainable"
-        
+
         # Check that backbone is frozen
         backbone_params_frozen = all(
-            not param.requires_grad 
+            not param.requires_grad
             for param in model.model.embeddings.parameters()
         )
         assert backbone_params_frozen, "Backbone should be frozen with head_only_random"
-        
+
     def test_downstream_head_with_lora(self, base_config, mock_xformers_attention):
         """Test downstream head with LoRA finetune strategy"""
         base_config['use_downstream_head'] = True
@@ -385,12 +385,12 @@ class TestEncodonPLDownstreamHead:
         base_config['lora'] = True
         model = EncodonPL(**base_config)
         model.configure_model()
-        
+
         # Check that both LoRA and downstream heads are configured
         assert hasattr(model.model, 'peft_config')
         assert hasattr(model.model, 'cross_attention_input_proj')
         assert hasattr(model.model, 'cross_attention_head')
-        
+
         # Check that downstream heads are trainable
         proj_params_trainable = any(param.requires_grad for param in model.model.cross_attention_input_proj.parameters())
         head_params_trainable = any(param.requires_grad for param in model.model.cross_attention_head.parameters())
@@ -400,7 +400,7 @@ class TestEncodonPLDownstreamHead:
 
 class TestEncodonPLLoRADownstreamIntegration:
     """Integration tests for LoRA + downstream head combination"""
-    
+
     def test_lora_with_downstream_head_regression(self, base_config, sample_regression_batch, mock_xformers_attention):
         """Test LoRA combined with downstream head for regression"""
         base_config['finetune_strategy'] = 'lora'
@@ -409,17 +409,17 @@ class TestEncodonPLLoRADownstreamIntegration:
         base_config['loss_type'] = 'regression'
         model = EncodonPL(**base_config)
         model.configure_model()
-        
+
         # Check that both LoRA and downstream heads are configured
         assert hasattr(model.model, 'peft_config')
         assert hasattr(model.model, 'cross_attention_input_proj')
         assert hasattr(model.model, 'cross_attention_head')
-        
+
         # Test forward pass
         loss, preds, targets = model.model_step(sample_regression_batch)
         assert isinstance(loss, torch.Tensor)
         assert preds.shape == (2,)
-        
+
     def test_lora_with_downstream_head_classification(self, base_config, sample_classification_batch, mock_xformers_attention):
         """Test LoRA combined with downstream head for classification"""
         base_config['finetune_strategy'] = 'lora'
@@ -428,17 +428,17 @@ class TestEncodonPLLoRADownstreamIntegration:
         base_config['loss_type'] = 'classification'
         model = EncodonPL(**base_config)
         model.configure_model()
-        
+
         # Check that both LoRA and downstream heads are configured
         assert hasattr(model.model, 'peft_config')
         assert hasattr(model.model, 'cross_attention_input_proj')
         assert hasattr(model.model, 'cross_attention_head')
-        
+
         # Test forward pass
         loss, preds, targets = model.model_step(sample_classification_batch)
         assert isinstance(loss, torch.Tensor)
         assert preds.shape == (2, 2)
-        
+
     def test_lora_downstream_head_state_dict_loading(self, base_config, sample_regression_batch, mock_xformers_attention):
         """Test loading state dict with both LoRA and downstream head"""
         base_config['finetune_strategy'] = 'lora'
@@ -447,19 +447,19 @@ class TestEncodonPLLoRADownstreamIntegration:
         base_config['loss_type'] = 'regression'
         model = EncodonPL(**base_config)
         model.configure_model()
-        
+
         # Get initial state dict
         initial_state_dict = model.state_dict()
-        
+
         # Create new model and load state dict
         new_model = EncodonPL(**base_config)
         new_model.configure_model(initial_state_dict)
-        
+
         # Verify both LoRA and downstream heads are present
         assert hasattr(new_model.model, 'peft_config')
         assert hasattr(new_model.model, 'cross_attention_input_proj')
         assert hasattr(new_model.model, 'cross_attention_head')
-        
+
         # Test forward pass works
         loss, preds, targets = new_model.model_step(sample_regression_batch)
         assert isinstance(loss, torch.Tensor)
@@ -467,28 +467,28 @@ class TestEncodonPLLoRADownstreamIntegration:
 
 class TestEncodonPLOptimizer:
     """Tests for optimizer configuration with different finetuning strategies"""
-    
+
     def test_optimizer_full_finetuning(self, base_config, mock_xformers_attention):
         """Test optimizer configuration for full finetuning"""
         model = EncodonPL(**base_config)
         model.configure_model()
-        
+
         # Mock trainer
         model.trainer = MagicMock()
         model.trainer.model = model
-        
+
         optimizer_config = model.configure_optimizers()
         assert 'optimizer' in optimizer_config
-        
+
     def test_optimizer_head_only_finetuning(self, base_config, mock_xformers_attention):
         """Test optimizer configuration for head-only finetuning"""
         base_config['finetune_strategy'] = 'head_only_pretrained'
         model = EncodonPL(**base_config)
         model.configure_model()
-        
+
         optimizer_config = model.configure_optimizers()
         assert 'optimizer' in optimizer_config
-        
+
     def test_optimizer_lora_finetuning_downstream_head(self, base_config, mock_xformers_attention):
         """Test optimizer configuration for LoRA finetuning with downstream head"""
         base_config['finetune_strategy'] = 'lora'
@@ -497,79 +497,79 @@ class TestEncodonPLOptimizer:
         base_config['loss_type'] = 'regression'
         model = EncodonPL(**base_config)
         model.configure_model()
-        
+
         # Mock trainer
         model.trainer = MagicMock()
         model.trainer.model = model
-        
+
         optimizer_config = model.configure_optimizers()
         assert 'optimizer' in optimizer_config
 
 
 class TestEncodonPLTraining:
     """Tests for training functionality"""
-    
+
     def test_training_step_language_modeling(self, base_config, sample_batch, mock_xformers_attention):
         """Test training step with language modeling loss (no downstream head)"""
         model = EncodonPL(**base_config)
         model.configure_model()
-        
+
         loss = model.training_step(sample_batch, 0)
         assert isinstance(loss, torch.Tensor)
         assert loss.ndim == 0  # Scalar loss
-        
+
     def test_training_step_regression(self, base_config, sample_regression_batch, mock_xformers_attention):
         """Test training step with regression loss and downstream head"""
         base_config['use_downstream_head'] = True
         base_config['loss_type'] = 'regression'
         model = EncodonPL(**base_config)
         model.configure_model()
-        
+
         loss = model.training_step(sample_regression_batch, 0)
         assert isinstance(loss, torch.Tensor)
         assert model.hparams.loss_type == 'regression'
         assert loss.ndim == 0
-        
+
     def test_training_step_classification(self, base_config, sample_classification_batch, mock_xformers_attention):
         """Test training step with classification loss and downstream head"""
         base_config['use_downstream_head'] = True
         base_config['loss_type'] = 'classification'
         model = EncodonPL(**base_config)
         model.configure_model()
-        
+
         loss = model.training_step(sample_classification_batch, 0)
         assert isinstance(loss, torch.Tensor)
         assert loss.ndim == 0
-        
+
     def test_validation_step(self, base_config, sample_batch, mock_xformers_attention):
         """Test validation step"""
         model = EncodonPL(**base_config)
         model.configure_model()
-        
+
         # Should not raise any errors
         model.validation_step(sample_batch, 0)
-        
+
     def test_gradient_clipping_configuration(self, base_config, mock_xformers_attention):
         """Test gradient clipping configuration"""
         model = EncodonPL(**base_config)
         model.configure_model()
-        
+
         # Mock trainer
         model.trainer = MagicMock()
         model.trainer.strategy.__class__.__name__ = "DDPStrategy"
         model.trainer.gradient_clip_val = None  # Set to None to avoid conflicts
         model.trainer.gradient_clip_algorithm = None  # Set to None to avoid conflicts
-        
+
         # Mock optimizer
         optimizer = MagicMock()
-        
+
         # Test normal gradient clipping
         model.configure_gradient_clipping(optimizer, 1.0, 'norm')
-        
+
         # Test invalid gradient clip val
         with pytest.raises(ValueError, match="gradient_clip_val must be non-negative"):
             model.configure_gradient_clipping(optimizer, -1.0, 'norm')
-            
+
         # Test invalid algorithm
         with pytest.raises(ValueError, match="gradient_clip_algorithm must be one of"):
             model.configure_gradient_clipping(optimizer, 1.0, 'invalid')
@@ -581,13 +581,13 @@ class TestEncodonPLTraining:
     ("regression", False, "full"),
     ("regression", False, "head_only_pretrained"),
     ("regression", False, "head_only_random"),
-    
+
     # Downstream head regression combinations (use_downstream_head=True)
     ("regression", True, "lora"),
     ("regression", True, "full"),
     ("regression", True, "head_only_pretrained"),
     ("regression", True, "head_only_random"),
-    
+
     # Downstream head classification combinations (use_downstream_head=True)
     ("classification", True, "lora"),
     ("classification", True, "full"),
@@ -598,15 +598,15 @@ def test_model_combinations(base_config, sample_batch, sample_regression_batch, 
     """Test various valid combinations of loss types, downstream head usage, and finetuning strategies"""
     # Set lora based on finetune_strategy
     lora = (finetune_strategy == "lora")
-    
+
     base_config['lora'] = lora
     base_config['loss_type'] = loss_type
     base_config['use_downstream_head'] = use_downstream_head
     base_config['finetune_strategy'] = finetune_strategy
-    
+
     model = EncodonPL(**base_config)
     model.configure_model()
-    
+
     # Use appropriate batch based on task type
     if not use_downstream_head:
         test_batch = sample_batch  # Language modeling
@@ -614,20 +614,20 @@ def test_model_combinations(base_config, sample_batch, sample_regression_batch, 
         test_batch = sample_regression_batch
     else:  # classification
         test_batch = sample_classification_batch
-    
+
     # Test that model can be created and forward pass works
     try:
         loss, preds, targets = model.model_step(test_batch)
         assert isinstance(loss, torch.Tensor)
         assert loss.ndim == 0
-        
+
         # Verify that lora setting matches expectation
         if finetune_strategy == "lora":
             assert hasattr(model.model, 'peft_config'), "LoRA should be enabled for finetune_strategy='lora'"
         else:
             # For non-LoRA strategies, peft_config should not exist
             assert not hasattr(model.model, 'peft_config'), f"LoRA should not be enabled for finetune_strategy='{finetune_strategy}'"
-            
+
         # Verify downstream head configuration
         if use_downstream_head:
             assert hasattr(model.model, 'cross_attention_input_proj'), "Downstream head should be present"
@@ -635,6 +635,6 @@ def test_model_combinations(base_config, sample_batch, sample_regression_batch, 
         else:
             assert not hasattr(model.model, 'cross_attention_input_proj'), "Downstream head should not be present"
             assert not hasattr(model.model, 'cross_attention_head'), "Downstream head should not be present"
-            
+
     except Exception as e:
         pytest.fail(f"Model combination failed: loss_type={loss_type}, use_downstream_head={use_downstream_head}, finetune_strategy={finetune_strategy}. Error: {e}")

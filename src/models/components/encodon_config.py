@@ -15,11 +15,11 @@
 
 class EnCodonConfig:
     """Configuration class for Encodon model.
-    
+
     This class handles the configuration for the Encodon model, including model architecture
     parameters and training settings.
     """
-    
+
     model_type = "encodon"
 
     def __init__(
@@ -42,7 +42,7 @@ class EnCodonConfig:
         max_position_embeddings: int = 2048,
     ):
         """Initialize EnCodonConfig.
-        
+
         Args:
             vocab_size: Size of the vocabulary.
             hidden_size: Size of the hidden layers.
@@ -59,14 +59,14 @@ class EnCodonConfig:
             gamma_init: Initial value for gamma.
             rotary_theta: Theta value for rotary embeddings.
             max_position_embeddings: Maximum position embeddings.
-            
+
         """
         # Validate parameters
         if hidden_size % num_attention_heads != 0:
             raise ValueError(
                 f"hidden_size ({hidden_size}) must be divisible by num_attention_heads ({num_attention_heads})"
             )
-            
+
         if hidden_act not in ["gelu", "relu", "silu", "gelu_new"]:
             raise ValueError(f"hidden_act must be one of: gelu, relu, silu, gelu_new, got {hidden_act}")
 
@@ -86,6 +86,6 @@ class EnCodonConfig:
         self.rotary_theta = rotary_theta
         self.use_return_dict = use_return_dict
         self.max_position_embeddings = max_position_embeddings
-        
+
     def to_dict(self):
         return self.__dict__.copy()

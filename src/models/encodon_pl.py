@@ -125,10 +125,10 @@ class EncodonPL(LightningModule):
         self.train_loss = MeanMetric()
         self.val_loss = MeanMetric()
         self.test_loss = MeanMetric()
-        
+
         # Best validation loss tracking (simplified for basic loss monitoring)
         self.best_val_loss = float('inf')
-        
+
         # Determine task type for metric calculation
         if use_downstream_head:
             if loss_type == "classification":
@@ -138,7 +138,7 @@ class EncodonPL(LightningModule):
         else:
             # When downstream head is disabled, we use standard language modeling
             self.task_type = "language_modeling"
-        
+
         if use_downstream_head:
             if loss_type == "classification":
                 self.loss = torch.nn.CrossEntropyLoss()
@@ -170,14 +170,14 @@ class EncodonPL(LightningModule):
 
         if self.model is None:
             self.model = wrap(EnCodon(self.pretrained_config))
-            
+
             # Add cross-attention downstream heads only if enabled
             if self.hparams.use_downstream_head:
                 # Cross-attention input projection
                 self.model.cross_attention_input_proj = nn.Linear(
                     self.pretrained_config.hidden_size, self.hparams.cross_attention_hidden_dim
                 )
-                
+
                 if self.hparams.loss_type == "classification":
                     # Cross-attention classification head
                     self.model.cross_attention_head = CrossAttention(
@@ -214,12 +214,12 @@ class EncodonPL(LightningModule):
             for module in backbone:
                 for param in module.parameters():
                     param.requires_grad = False
-                    
+
         if self.hparams.finetune_strategy == "head_only_random":
             logger.info("Randomly initializing lm_head.")
             self.model.reset_cls_parameters()
             self.init_downstream_heads()
-            
+
         # Configure PEFT if LoRA is enabled or if loading a LoRA checkpoint
         if self.hparams.lora or has_peft_params:
             peft_config = LoraConfig(
@@ -232,13 +232,13 @@ class EncodonPL(LightningModule):
                 inference_mode=False,
             )
             self.model = get_peft_model(self.model, peft_config)
-            
+
             #  Ensure classifier head `model.cls` is trainable after applying LoRA
             cls_trainable = any(param.requires_grad for param in self.model.cls.parameters())
             if not cls_trainable:
                 for param in self.model.cls.parameters():
                     param.requires_grad = True
-                    
+
             # Ensure cross-attention heads are trainable after applying LoRA if they exist and downstream head is enabled
             if self.hparams.use_downstream_head:
                 cross_attention_heads = ['cross_attention_input_proj', 'cross_attention_head']
@@ -249,7 +249,7 @@ class EncodonPL(LightningModule):
                         if not head_trainable:
                             for param in head.parameters():
                                 param.requires_grad = True
-                            
+
             # Log LoRA parameter counts
             if self.hparams.lora and not has_peft_params:
                 self.model.print_trainable_parameters()
@@ -257,7 +257,7 @@ class EncodonPL(LightningModule):
         # Load the full state dict (including PEFT weights) if provided
         if state_dict and has_peft_params:
             self.load_state_dict(state_dict, strict=True)
-    
+
     def init_downstream_heads(self):
         """Initialize downstream head parameters when enabled.
 
@@ -279,7 +279,7 @@ class EncodonPL(LightningModule):
                         elif isinstance(module, nn.LayerNorm):
                             module.bias.data.zero_()
                             module.weight.data.fill_(1.0)
-        
+
     def forward(self, batch_data, return_hidden_states: bool = False):
         """Run a forward pass through the backbone model.
 
@@ -298,7 +298,7 @@ class EncodonPL(LightningModule):
             return_hidden_states=return_hidden_states,
         )
         return output
-    
+
     def model_step(
         self, batch: Dict[str, torch.Tensor]
     ) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
@@ -314,23 +314,23 @@ class EncodonPL(LightningModule):
         """
 
         y = batch[MetadataFields.LABELS]
-        
+
         if self.hparams.use_downstream_head:
             # Forward pass to get hidden states
             output = self.forward(batch)
             hidden_states = output.last_hidden_state  # [batch_size, seq_len, hidden_size]
             attention_mask = batch[MetadataFields.ATTENTION_MASK]  # [batch_size, seq_len]
-            
+
             # Project hidden states to cross-attention dimension
             projected_states = self.model.cross_attention_input_proj(hidden_states)  # [batch_size, seq_len, cross_attn_hidden_dim]
-            
+
             # Extract [CLS] token as query and use full sequence as key/value
             query_input = projected_states[:, 0, :]  # [batch_size, cross_attn_hidden_dim]
             key_value_input = projected_states  # [batch_size, seq_len, cross_attn_hidden_dim]
-            
+
             # Pass through cross-attention head
             preds = self.model.cross_attention_head(query_input, key_value_input, attention_mask)
-            
+
             if self.hparams.loss_type == "classification":
                 # Classification: preds shape [batch_size, num_classes]
                 y = y.view(-1).long()  # Ensure labels are long for classification
@@ -353,10 +353,10 @@ class EncodonPL(LightningModule):
             # Mask out tokens that are not part of the loss calculation
             y = torch.where(mask.view(-1), y.view(-1), self.hparams.ignore_index)
             y = y.view(-1)
-            
+
         # Compute loss
         loss = self.loss(preds, y)
-            
+
         if preds.dtype in [torch.float16, torch.bfloat16]:
             loss = loss.to(torch.float32)
         return loss, preds, y
@@ -377,7 +377,7 @@ class EncodonPL(LightningModule):
         self.train_loss(loss)
         self.log("train/loss", self.train_loss, prog_bar=True, on_step=True, on_epoch=True, sync_dist=True)
         return loss
-    
+
     def validation_step(
         self, batch: Dict[str, torch.Tensor], batch_idx: int
     ) -> None:
@@ -390,7 +390,7 @@ class EncodonPL(LightningModule):
         loss, preds, targets = self.model_step(batch)
         self.val_loss(loss)
         self.log("val/loss", self.val_loss, prog_bar=True, on_step=False, on_epoch=True, sync_dist=True)
-    
+
     def configure_optimizers(self) -> Dict[str, Any]:
         """Configure optimizer and (optionally) learning rate scheduler.
 
@@ -407,7 +407,7 @@ class EncodonPL(LightningModule):
                 param_source = self.model.cls
         else:
             param_source = self.trainer.model
-        
+
         decay_parameters = get_decay_parameter_names(
             param_source,
             none_applicable_layer_types=[nn.LayerNorm, nn.Embedding],
@@ -443,7 +443,7 @@ class EncodonPL(LightningModule):
                 },
             }
         return {"optimizer": optimizer}
-    
+
     def configure_gradient_clipping(self, optimizer, gradient_clip_val, gradient_clip_algorithm):
         """Configure gradient clipping for FSDP and non-FSDP strategies.
 
@@ -457,7 +457,7 @@ class EncodonPL(LightningModule):
         """
         if gradient_clip_val is not None and gradient_clip_val < 0:
             raise ValueError("gradient_clip_val must be non-negative")
-            
+
         if gradient_clip_algorithm not in ('norm', 'value', None):
             raise ValueError("gradient_clip_algorithm must be one of: 'norm', 'value', None")
 
@@ -468,8 +468,8 @@ class EncodonPL(LightningModule):
             torch.nn.utils.clip_grad_norm_(self.model.parameters(), gradient_clip_val)
         else:
             self.clip_gradients(
-                optimizer, 
-                gradient_clip_val=gradient_clip_val, 
+                optimizer,
+                gradient_clip_val=gradient_clip_val,
                 gradient_clip_algorithm=gradient_clip_algorithm
             )
 
@@ -489,5 +489,5 @@ class EncodonPL(LightningModule):
                 "Detected inf or nan values in gradients. Skipping model update."
             )
             self.zero_grad()
-        
+
         super().optimizer_step(*args, **kwargs)

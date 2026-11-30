@@ -82,7 +82,7 @@ class MultiHeadAttention(nn.Module):
         q = rearrange(q, "b q (h d) -> b q h d", h=self.num_heads)
         k = rearrange(k, "b k (h d) -> b k h d", h=self.num_heads)
         v = rearrange(v, "b v (h d) -> b v h d", h=self.num_heads)
-        
+
         # Apply rotary positional embeddings to query and key.
         cos, sin = self.rotary_emb(q)
         q = apply_rotary_pos_emb(q, cos, sin)

@@ -89,4 +89,4 @@ def test_mapping_consistency():
 
     # Check DNA/RNA consistency
     assert set(c.replace("U", "T") for c in CODON_TABLE["rna"].keys()) == set(CODON_TABLE["dna"].keys())
-    assert set(CODON_TABLE["rna"].values()) == set(CODON_TABLE["dna"].values()) 
+    assert set(CODON_TABLE["rna"].values()) == set(CODON_TABLE["dna"].values())

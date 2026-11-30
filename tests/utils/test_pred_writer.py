@@ -44,7 +44,7 @@ class TestPredWriter:
             labels=torch.randint(0, 10, (4,))
         )
         converted = pred_writer._convert_predictions(prediction)
-        
+
         assert isinstance(converted, dict)
         assert "logits" in converted
         assert "labels" in converted
@@ -56,7 +56,7 @@ class TestPredWriter:
         trainer.global_rank = 0
         trainer.datamodule.init_consumed_samples = 0
         trainer.datamodule.global_batch_size = 4
-        
+
         prediction = MockPrediction(logits=torch.ones(2, 5), labels=torch.ones(2))
 
         # First call, should be buffered
@@ -86,22 +86,22 @@ class TestPredWriter:
         labels_b0 = np.random.rand(10)
         np.save(os.path.join(str(tmpdir), "logits_rank_0_batch_0.npy"), logits_b0)
         np.save(os.path.join(str(tmpdir), "labels_rank_0_batch_0.npy"), labels_b0)
-        
+
         logits_b1 = np.random.rand(8, 5)
         labels_b1 = np.random.rand(8)
         np.save(os.path.join(str(tmpdir), "logits_rank_0_batch_1.npy"), logits_b1)
         np.save(os.path.join(str(tmpdir), "labels_rank_0_batch_1.npy"), labels_b1)
-        
+
         pred_writer_for_merge._merge_predictions()
-        
+
         merged_logits_file = os.path.join(str(tmpdir), "logits_merged.npy")
         merged_labels_file = os.path.join(str(tmpdir), "labels_merged.npy")
         assert os.path.exists(merged_logits_file)
         assert os.path.exists(merged_labels_file)
-        
+
         merged_logits = np.load(merged_logits_file)
         merged_labels = np.load(merged_labels_file)
-        
+
         assert merged_logits.shape == (18, 5)
         assert merged_labels.shape == (18,)
         assert np.allclose(merged_logits, np.concatenate([logits_b0, logits_b1]))
@@ -114,18 +114,18 @@ class TestPredWriter:
         # samples for rank 0: 0, 2, 4, 6, 8
         # samples for rank 1: 1, 3, 5, 7, 9
         original_data = np.arange(10).reshape(10, 1)
-        
+
         data_r0 = original_data[[0, 2, 4, 6, 8]]
         data_r1 = original_data[[1, 3, 5, 7, 9]]
-        
+
         np.save(os.path.join(str(tmpdir), "data_rank_0_batch_0.npy"), data_r0)
         np.save(os.path.join(str(tmpdir), "data_rank_1_batch_0.npy"), data_r1)
-        
+
         pred_writer_for_merge._merge_predictions()
-        
+
         merged_file = os.path.join(str(tmpdir), "data_merged.npy")
         assert os.path.exists(merged_file)
-        
+
         merged_data = np.load(merged_file)
         assert merged_data.shape == (10, 1)
         assert np.all(merged_data == original_data)
@@ -134,7 +134,7 @@ class TestPredWriter:
     def test_delete_after_merge(self, pred_writer_for_merge, tmpdir):
         pred_writer_for_merge.delete_after_merge = True
         np.save(os.path.join(str(tmpdir), "data_rank_0_batch_0.npy"), np.array([1]))
-        
+
         pred_writer_for_merge._merge_predictions()
 
         assert not os.path.exists(os.path.join(str(tmpdir), "data_rank_0_batch_0.npy"))
@@ -145,14 +145,14 @@ class TestPredWriter:
         trainer.is_global_zero = True
         trainer.strategy.barrier = MagicMock()
         trainer.global_rank = 0
-        
+
         # Add some data to buffer
         pred_writer_for_merge.predictions_buffer.append({"logits": np.array([1])})
 
         # Mock datamodule for consumed samples calculation
         trainer.datamodule.calc_consumed_samples.return_value = 10
         trainer.datamodule.global_batch_size = 4
-        
+
         pred_writer_for_merge.on_predict_epoch_end(trainer, None)
 
         # Buffer should be flushed and file saved
@@ -160,4 +160,4 @@ class TestPredWriter:
 
         # Merge should be called
         assert os.path.exists(os.path.join(str(tmpdir), "logits_merged.npy"))
-        trainer.strategy.barrier.assert_called_once() 
+        trainer.strategy.barrier.assert_called_once()

@@ -45,7 +45,7 @@ class TestEnCodonConfig:
     def test_hidden_act_validation(self):
         with pytest.raises(ValueError, match="must be one of"):
             EnCodonConfig(hidden_act="invalid_act")
-            
+
     def test_to_dict(self):
         config = EnCodonConfig(vocab_size=50)
         config_dict = config.to_dict()

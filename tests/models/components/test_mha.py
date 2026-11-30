@@ -34,20 +34,20 @@ class TestMultiHeadAttention:
         batch_size = 2
         seq_len = 16 # Must be divisible by 8
         embed_dim = 128
-        
+
         x = torch.randn(batch_size, seq_len, embed_dim)
         # a simple padding mask
         attention_mask = torch.ones(batch_size, 1, 1, seq_len, dtype=torch.bool)
-        
+
         # We need mock_xformers_attn to return something with the right shape
         # The output of xformers is (b, q, h, d)
         mock_output = torch.randn(batch_size, seq_len, mha_module.num_heads, embed_dim // mha_module.num_heads)
         mock_xformers_attn.return_value = mock_output
-        
+
         output = mha_module(x, attention_mask)
-        
+
         assert output.shape == (batch_size, seq_len, embed_dim)
-        
+
         # Check that xformers was called with correct shapes
         mock_xformers_attn.assert_called_once()
         call_args = mock_xformers_attn.call_args[1]
@@ -60,7 +60,7 @@ class TestMultiHeadAttention:
         # embed_dim not divisible by num_heads
         with pytest.raises(AssertionError):
             MultiHeadAttention(embed_dim=128, num_heads=10)
-            
+
         # attention_mask shape
         x = torch.randn(2, 16, 128)
         attention_mask = torch.ones(2, 1, 1, 15) # not divisible by 8
@@ -84,11 +84,11 @@ class TestMultiHeadAttention:
 
         # Check that apply_rotary_pos_emb was called twice (for q and k)
         assert mock_apply_rope.call_count == 2
-        
+
         # Check the inputs to the first call (query)
         q_call_args = mock_apply_rope.call_args_list[0][0]
         assert q_call_args[0].shape == (batch_size, seq_len, mha_module.num_heads, embed_dim // mha_module.num_heads)
-        
+
         # Check the inputs to the second call (key)
         k_call_args = mock_apply_rope.call_args_list[1][0]
         assert k_call_args[0].shape == (batch_size, seq_len, mha_module.num_heads, embed_dim // mha_module.num_heads)
@@ -104,12 +104,12 @@ class TestMultiHeadAttention:
         embed_dim = 128
         num_heads = 8
         device = torch.device("cuda")
-        
+
         mha_module = MultiHeadAttention(embed_dim, num_heads).to(device)
-        
+
         x = torch.randn(batch_size, seq_len, embed_dim).to(device)
         attention_mask = torch.ones(batch_size, 1, 1, seq_len, dtype=torch.bool).to(device)
-        
+
         output = mha_module(x, attention_mask)
-        
-        assert output.shape == (batch_size, seq_len, embed_dim) 
+
+        assert output.shape == (batch_size, seq_len, embed_dim)

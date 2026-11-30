@@ -19,10 +19,10 @@ from torch import nn
 
 def rotate_half(x):
     """Rotates the last dimension of a tensor by 180 degrees.
-    
+
     Args:
         x (torch.Tensor): Input tensor of shape (..., dim) where dim is even.
-        
+
     Returns:
         torch.Tensor: Rotated tensor of same shape as input.
     """
@@ -32,12 +32,12 @@ def rotate_half(x):
 @torch.jit.script
 def apply_rotary_pos_emb(x, cos, sin):
     """Applies rotary positional embeddings to a tensor.
-    
+
     Args:
         x (torch.Tensor): Input tensor to apply rotary embeddings to.
         cos (torch.Tensor): Cosine values for the rotation.
         sin (torch.Tensor): Sine values for the rotation.
-        
+
     Returns:
         torch.Tensor: Tensor with rotary embeddings applied.
     """
@@ -45,23 +45,23 @@ def apply_rotary_pos_emb(x, cos, sin):
 
 class RotaryEmbedding(nn.Module):
     """Basic implementation of Rotary Positional Embeddings with theta rescaling.
-    
+
     This module implements rotary positional embeddings (RoPE) with NTK-aware theta
     rescaling for better handling of longer sequences. The implementation is based on
     the paper "RoFormer: Enhanced Transformer with Rotary Position Embedding" and
     includes improvements from the NTK literature for better length extrapolation.
-    
+
     The theta rescaling is based on the work by bloc97 (Reddit) which has connections
     to NTK literature and allows for better handling of longer sequences without
     fine-tuning.
-    
+
     Args:
         dim (int): Embedding dimension.
         theta (float, optional): Base constant for computing rotation angles.
             Defaults to 10000.
         theta_rescale_factor (float, optional): Factor to rescale theta for better
             handling of longer sequences. Defaults to 1.0.
-            
+
     Attributes:
         inv_freq (torch.Tensor): Inverse frequencies used for rotation.
         seq_len_cached (int): Cached sequence length.
@@ -72,11 +72,11 @@ class RotaryEmbedding(nn.Module):
         super().__init__()
         # Apply NTK-aware theta rescaling
         theta *= theta_rescale_factor ** (dim / (dim - 2))
-        
+
         # Calculate inverse frequencies
         inv_freq = 1. / (theta ** (torch.arange(0, dim, 2).float() / dim))
         self.register_buffer('inv_freq', inv_freq)
-        
+
         # Cache for sequence length
         self.seq_len_cached = None
         self.cos_cached = None
@@ -87,7 +87,7 @@ class RotaryEmbedding(nn.Module):
         Assumes sequence length is the 2nd dimension
         Args:
             x (torch.Tensor): Input tensor.
-                
+
         Returns:
             tuple: (cos_cached, sin_cached) tensors for applying rotary embeddings.
         """

@@ -54,7 +54,7 @@ class TestStatefulDataset:
         # With no consumed samples, it should be sequential
         assert stateful_dataset[0][0] == 0
         assert stateful_dataset[10][0] == 10
-    
+
     def test_getitem_with_consumed_samples(self, base_dataset):
         ds = StatefulDataset(
             dataset=base_dataset,
@@ -71,7 +71,7 @@ class TestStatefulDataset:
         # Should be shuffled, but deterministic
         item0 = stateful_dataset_shuffled[0][0]
         item1 = stateful_dataset_shuffled[1][0]
-        
+
         # Re-create and check for same sequence
         ds2 = StatefulDataset(
             dataset=stateful_dataset_shuffled.dataset,
@@ -83,7 +83,7 @@ class TestStatefulDataset:
         )
         assert ds2[0][0] == item0
         assert ds2[1][0] == item1
-        
+
         # Should not be sequential
         assert not (item0 == 0 and item1 == 1)
 
@@ -108,7 +108,7 @@ class TestStatefulDataset:
         indices_epoch1 = stateful_dataset_shuffled.get_cur_idxs(100) # 100 samples is one epoch
 
         assert not np.array_equal(indices_epoch0, indices_epoch1)
-        
+
         # Check that we get elements from the correct shuffled epoch
         # consumed_samples = 99
         ds = StatefulDataset(
@@ -140,4 +140,4 @@ class TestStatefulDataset:
         epoch0_indices_before = stateful_dataset_shuffled.idx_container[0].copy()
         stateful_dataset_shuffled[1]
         epoch0_indices_after = stateful_dataset_shuffled.idx_container[0].copy()
-        assert np.array_equal(epoch0_indices_before, epoch0_indices_after) 
+        assert np.array_equal(epoch0_indices_before, epoch0_indices_after)

@@ -28,7 +28,7 @@ class Tokenizer(PreTrainedTokenizer):
     """
 
     SUPPORTED_TYPES = ["dna", "rna"]
-    
+
     @staticmethod
     def get_all_codons(seq_type="dna"):
         """Return all possible 3-mer codons for the given sequence type.
@@ -107,7 +107,7 @@ class Tokenizer(PreTrainedTokenizer):
 
         self.token_type_mode = kwargs.get("token_type_mode", "regular")
         self.build_token_type_encoder()
-        
+
     def set_organism_tokens(self, organism_tokens):
         """Add organism-specific special tokens to the tokenizer.
 
@@ -209,7 +209,7 @@ class Tokenizer(PreTrainedTokenizer):
             self.encoder_aa.get(token, self.encoder_aa[self.unk_token])
             for token in tokens
         ]
-    
+
     def encode(self, text: str, **kwargs):
         """Encode a sequence using the codon (DNA/RNA) vocabulary.
 

@@ -39,13 +39,13 @@ class TestCodonEmbedding:
 
     def test_forward_pass(self, config):
         embedding_layer = CodonEmbedding(config)
-        
+
         batch_size = 4
         seq_length = 20
         input_ids = torch.randint(0, config.vocab_size, (batch_size, seq_length))
-        
+
         output_embeddings = embedding_layer(input_ids)
-        
+
         assert output_embeddings.shape == (batch_size, seq_length, config.hidden_size)
         assert output_embeddings.dtype == torch.float32
 
@@ -55,10 +55,10 @@ class TestCodonEmbedding:
         embedding_layer.dropout.p = 0.0
 
         input_ids = torch.tensor([[1, 2, config.pad_token_id, 4]], dtype=torch.long)
-        
+
         # Manually get embedding for non-padded tokens
         expected_output = embedding_layer.post_ln(embedding_layer.word_embeddings(input_ids))
-        
+
         # Pad token embedding should be zero before LayerNorm
         # After LayerNorm, it might not be exactly zero, but let's test the word_embedding part
         word_embeddings = embedding_layer.word_embeddings(input_ids)

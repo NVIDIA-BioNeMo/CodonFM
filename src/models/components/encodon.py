@@ -81,7 +81,7 @@ class EnCodon(nn.Module):
     def _init_weights(self):
         """
         Initializes the weights of the model using the MAGNETO initialization scheme.
-        
+
         """
         for name, module in self.named_modules():
             if isinstance(module, nn.Linear):
@@ -176,7 +176,7 @@ class EnCodon(nn.Module):
             hidden_states = layer_outputs
             if return_hidden_states:
                 all_hidden_states.append(hidden_states)
-        
+
         sequence_output = hidden_states
         prediction_scores = self.cls(sequence_output) if not extract_embeddings_only else None
 
@@ -186,14 +186,14 @@ class EnCodon(nn.Module):
             all_hidden_states=all_hidden_states,
         )
 
-    def extract_embeddings(self, 
-                           input_ids: torch.Tensor, 
-                           attention_mask: torch.Tensor, 
+    def extract_embeddings(self,
+                           input_ids: torch.Tensor,
+                           attention_mask: torch.Tensor,
                            return_hidden_states: bool = False) -> EnCodonOutput:
         """
         Extracts the embeddings from the model.
         """
-        return self.forward(input_ids, attention_mask, 
+        return self.forward(input_ids, attention_mask,
                             return_hidden_states=return_hidden_states, extract_embeddings_only=True)
 
     def get_codon_embeddings(self) -> Module:

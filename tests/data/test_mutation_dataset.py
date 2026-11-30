@@ -52,7 +52,7 @@ class TestFastRefAlt:
     ])
     def test_call(self, context_length, codon_pos, expected_rel_pos):
         ref_cds = "A" * 300 # 100 codons
-        
+
         extractor = FastRefAlt(context_length=context_length)
         ref_seq, rel_pos, ref_codon, alt_codon = extractor(ref_cds, codon_pos, "AAA", "CCC")
 
@@ -78,7 +78,7 @@ class TestMutationDataset:
         assert len(ds.val_idx) == 1
         assert len(ds.test_idx) == 1
         assert len(ds) == 8 # initial split is train
-        
+
         # Test loading from cache
         ds2 = MutationDataset(
             data_path=mock_csv_path,
@@ -98,9 +98,9 @@ class TestMutationDataset:
             extract_seq=True,
             label_col='label',
         )
-        
+
         item = ds[0] # get first item of the full dataset
-        
+
         process_item_mock.assert_called_once()
         assert item[MetadataFields.ID] == "var_0"
         assert item[MetadataFields.LABELS] == 0
@@ -113,12 +113,12 @@ class TestMutationDataset:
             process_item=MagicMock(),
             train_val_test_ratio=[0.8, 0.1, 0.1]
         )
-        
+
         train_len = ds.get_train_num_samples()
         val_len = ds.get_val_num_samples()
 
         assert len(ds) == train_len
-        
+
         val_ds = ds.get_validation(process_item=None)
         assert len(val_ds) == val_len
         assert val_ds.process_item is None
@@ -131,8 +131,8 @@ class TestCollateFn:
             {MetadataFields.ID: "id1", "data": torch.tensor([1, 2])},
             {MetadataFields.ID: "id2", "data": torch.tensor([3, 4])},
         ]
-        
+
         collated = collate_fn(batch)
-        
+
         assert collated[MetadataFields.ID] == ["id1", "id2"]
-        assert torch.equal(collated["data"], torch.tensor([[1, 2], [3, 4]])) 
+        assert torch.equal(collated["data"], torch.tensor([[1, 2], [3, 4]]))

@@ -53,9 +53,9 @@ class CodonMemmapDataset(torch.utils.data.Dataset):
         tokenizer: Tokenizer to use for tokenizing the data.
         context_length: Length of the context to use for the data.
         context_overlap: Overlap between the context and the data.
-    
+
     Note: get_train, get_validation, get_test return a new shallow copy of the dataset with the split set to train, validation, or test.
-    This is done to avoid modifying the original dataset instance. 
+    This is done to avoid modifying the original dataset instance.
     **IMPORTANT** this works because we aren't mutating the underlying data between these splits, and only the indices are modified.
     """
     def __init__(self,
@@ -94,7 +94,7 @@ class CodonMemmapDataset(torch.utils.data.Dataset):
             assert split_name_prefix != "", "split_name_prefix cannot be empty if taxid_exclusion_file is provided"
             self.taxids_to_exclude = get_taxids_to_exclude(taxid_exclusion_file)
             print(f'loaded {len(self.taxids_to_exclude)} taxids to exclude')
-      
+
         if self.pretraining_task != "mlm":
             raise ValueError(f"Invalid pretraining_task '{pretraining_task}'")
         self.tok_adjust = MetadataConstants.MLM_TOK_ADJUST
@@ -127,7 +127,7 @@ class CodonMemmapDataset(torch.utils.data.Dataset):
         print(f'cache_path: {cache_path}')
         key_cache_path = self.metadata_path.with_suffix(f'.key.cache{cache_suffix}.npy')
         seq_cluster_path = self.data_path / "allSeqClusterIdx.npy"
-        
+
         if cache_path.exists():
             print("Loading cached global indices...")
             self.global_indices = np.load(cache_path, allow_pickle=True)
@@ -183,8 +183,8 @@ class CodonMemmapDataset(torch.utils.data.Dataset):
             np.save(cache_path, self.global_indices)
             np.save(key_cache_path, self.global_keys)
             print(f"Cached global indices saved at {cache_path}")
-        
-            
+
+
         self.train_indices, self.val_indices, self.test_indices = self.load_train_val_test_indices(
             metadata_path=self.metadata_path,
             train_val_test_ratio=train_val_test_ratio,
@@ -265,7 +265,7 @@ class CodonMemmapDataset(torch.utils.data.Dataset):
             organism_token=taxid
         )
 
-    def get_train(self, 
+    def get_train(self,
                   process_item: Callable
                  ) -> "CodonMemmapDataset":
         dataset_copy = CodonMemmapDataset.__new__(CodonMemmapDataset)
@@ -274,7 +274,7 @@ class CodonMemmapDataset(torch.utils.data.Dataset):
         dataset_copy.process_item = process_item
         return dataset_copy
 
-    def get_validation(self, 
+    def get_validation(self,
                        process_item: Callable
                       ) -> "CodonMemmapDataset":
         dataset_copy = CodonMemmapDataset.__new__(CodonMemmapDataset)
@@ -283,7 +283,7 @@ class CodonMemmapDataset(torch.utils.data.Dataset):
         dataset_copy.process_item = process_item
         return dataset_copy
 
-    def get_test(self, 
+    def get_test(self,
                  process_item: Callable
                 ) -> "CodonMemmapDataset":
         dataset_copy = CodonMemmapDataset.__new__(CodonMemmapDataset)

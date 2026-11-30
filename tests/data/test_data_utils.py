@@ -46,12 +46,12 @@ class TestLoadTrainValTestIndicesByGroup:
             train_val_test_ratio=[0.6, 0.2, 0.2], # 3 groups train, 1 val, 1 test
             seed=42
         )
-        
+
         # 5 unique groups
         assert len(np.unique(mock_keys_df['group'][train_idx])) == 3
         assert len(np.unique(mock_keys_df['group'][val_idx])) == 1
         assert len(np.unique(mock_keys_df['group'][test_idx])) == 1
-        
+
         # Check that files are saved
         assert (metadata_path.parent / 'train_idx.npy').exists()
         assert (metadata_path.parent / 'val_idx.npy').exists()
@@ -67,12 +67,12 @@ class TestLoadTrainValTestIndicesByGroup:
         np.save(train_path, np.array([1, 2]))
         np.save(val_path, np.array([3, 4]))
         np.save(test_path, np.array([5, 6]))
-        
+
         train_idx, val_idx, test_idx = load_train_val_test_indices_by_group(
             keys=[],
             metadata_path=metadata_path
         )
-        
+
         assert np.array_equal(train_idx, np.array([1, 2]))
         assert np.array_equal(val_idx, np.array([3, 4]))
         assert np.array_equal(test_idx, np.array([5, 6]))
@@ -91,7 +91,7 @@ class TestGetGroupBits:
         all_groups = ['Primates', 'archaea', 'bacteria', 'fungi', 'invertebrate', 'plant', 'protozoa', 'vertebrate_mammalian', 'vertebrate_other', 'viral']
         for i, group in enumerate(all_groups):
             assert get_group_bits([group]) == 2**i
-        
+
         assert get_group_bits(all_groups) == sum([2**i for i in range(len(all_groups))])
 
 
@@ -103,11 +103,11 @@ class TestSampleClustersBySize:
             [5, 5],    # cluster 2, org 0, 1
         ])
         global_keys = np.array([0, 0, 1, 1, 1, 2, 2]) # 2 from c0, 3 from c1, 2 from c2
-        
+
         indices, clusters = sample_clusters_by_size(
             count_mat, global_keys, target_size=4, seed=42
         )
-        
+
         # The logic is complex, so we check for basic properties
         assert len(indices) > 0
         assert len(clusters) > 0
@@ -116,7 +116,7 @@ class TestSampleClustersBySize:
     def test_used_clusters(self):
          count_mat = np.array([[10, 0], [0, 20]])
          global_keys = np.array([0, 0, 1, 1])
-         
+
          indices, clusters = sample_clusters_by_size(
              count_mat, global_keys, used_clusters=[0], target_size=2
          )
@@ -137,7 +137,7 @@ class TestLoadTrainValTestIndicesProportional:
         np.save(test_path, np.array([5, 6]))
 
         train, val, test = load_train_val_test_indices_proportional(metadata_path, [], [])
-        
+
         assert np.array_equal(train, np.array([1, 2]))
         assert np.array_equal(val, np.array([3, 4]))
-        assert np.array_equal(test, np.array([5, 6])) 
+        assert np.array_equal(test, np.array([5, 6]))

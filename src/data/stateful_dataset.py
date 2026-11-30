@@ -38,7 +38,7 @@ class StatefulDataset(Dataset):
                  consumed_samples=0,
                  shuffle=False,
                  seed=123):
-        
+
         self.dataset = dataset
         self.total_samples = total_samples
         self.global_batch_size = global_batch_size
@@ -82,7 +82,7 @@ class StatefulDataset(Dataset):
         seed = self.seed + epoch
         rng = np.random.default_rng(seed)
         idxs = np.arange(self.dataset_size)
-        
+
         if self.shuffle:
             rng.shuffle(idxs)
         return idxs

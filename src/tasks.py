@@ -30,10 +30,10 @@ from safetensors.torch import load_file
 logging = RankedLogger(__name__, rank_zero_only=True)
 
 
-def train(config: Dict[str, Any], 
-          ckpt_path: str, 
-          seed: int, 
-          config_dict: Dict[str, Any], 
+def train(config: Dict[str, Any],
+          ckpt_path: str,
+          seed: int,
+          config_dict: Dict[str, Any],
           out_dir: str):
     """Launches the pre-training process for the Encodon model.
 
@@ -44,9 +44,9 @@ def train(config: Dict[str, Any],
         seed: The random seed to use for reproducibility.
     """
     seed_everything(seed, workers=True)
-    
+
     os.makedirs(out_dir, exist_ok=True)
-    
+
     logger, data, trainer_kwargs, model, callbacks = config["log"], \
                                               config["data"], \
                                               config["trainer"], \
@@ -54,10 +54,10 @@ def train(config: Dict[str, Any],
                                               config["callbacks"]
     trainer_kwargs = create_strategy_from_config(dict(trainer_kwargs))
     trainer = Trainer(**trainer_kwargs)
-    
+
     if logger and hasattr(logger, "log_hyperparams"):
         logger.log_hyperparams(config_dict)
-        
+
     # Sharded FSDP checkpoints are directories. Initialize the model normally
     # and let Trainer.fit restore their model, optimizer and loop state.
     if os.path.isfile(ckpt_path):
@@ -65,7 +65,7 @@ def train(config: Dict[str, Any],
         model.configure_model(state_dict=state_dict.get("state_dict"))
     else:
         model.configure_model()
-    
+
     trainer.callbacks = list(callbacks.values())
     trainer.logger = logger
     logging.info(f"Starting pre-training from {ckpt_path}")
@@ -85,7 +85,7 @@ def finetune(config: Dict[str, Any],
              pretrained_ckpt_path: str,
              seed: int,
              resume_trainer_state: bool,
-             config_dict: Dict[str, Any], 
+             config_dict: Dict[str, Any],
              out_dir: str,
              ckpt_path: str):
     """Launches the fine-tuning process for the Encodon model.
@@ -98,9 +98,9 @@ def finetune(config: Dict[str, Any],
         resume_trainer_state: Whether to resume the trainer state from the checkpoint.
     """
     seed_everything(seed, workers=True)
-    
+
     os.makedirs(out_dir, exist_ok=True)
-    
+
     logger, data, trainer_kwargs, model, callbacks = config["log"], \
                                               config["data"], \
                                               config["trainer"], \
@@ -108,10 +108,10 @@ def finetune(config: Dict[str, Any],
                                               config["callbacks"]
     trainer_kwargs = create_strategy_from_config(dict(trainer_kwargs))
     trainer = Trainer(**trainer_kwargs)
-    
+
     if logger and hasattr(logger, "log_hyperparams"):
         logger.log_hyperparams(config_dict)
-        
+
     pretrained_exists = bool(pretrained_ckpt_path) and os.path.exists(pretrained_ckpt_path)
     checkpoint_exists = bool(ckpt_path) and os.path.exists(ckpt_path)
     if pretrained_exists and not checkpoint_exists:
@@ -131,10 +131,10 @@ def finetune(config: Dict[str, Any],
     else:
         logging.info(f"No pretrained checkpoint found at {pretrained_ckpt_path}, starting from scratch")
         model.configure_model()
-    
+
     trainer.callbacks = list(callbacks.values())
     trainer.logger = logger
-    
+
     if resume_trainer_state and pretrained_exists and not checkpoint_exists:
         if Path(pretrained_ckpt_path).suffix.lower() != ".ckpt":
             raise ValueError(
@@ -143,7 +143,7 @@ def finetune(config: Dict[str, Any],
         trainer_ckpt_path = pretrained_ckpt_path
     else:
         trainer_ckpt_path = ckpt_path if checkpoint_exists else None
-    
+
     logging.info(f"Starting finetuning from {trainer_ckpt_path} \
         with resume_trainer_state={resume_trainer_state} and ckpt_path={ckpt_path}")
     fit_kwargs = {}
@@ -170,7 +170,7 @@ def evaluate(
     Args:
         config: A dictionary containing the configuration for the model, data, and trainer.
         config_dict: A dictionary containing the configuration for the model, data, and trainer.
-        
+
     Note: Evaluation must be run in a single run as resuming the trainer state is not supported for prediction.
     """
     seed_everything(seed, workers=True)
@@ -182,13 +182,13 @@ def evaluate(
                                           config["trainer"], \
                                           config["model"], \
                                           config["callbacks"]
-    
+
     trainer_kwargs = create_strategy_from_config(dict(trainer_kwargs))
     trainer = Trainer(**trainer_kwargs)
-    
+
     if logger and hasattr(logger, "log_hyperparams"):
         logger.log_hyperparams(config_dict)
-        
+
     model.configure_model()
 
     data.setup("test")
@@ -202,12 +202,12 @@ def evaluate(
         if datamodule_state is not None:
             data.load_state_dict(datamodule_state)
             model.prediction_counter = data.init_global_step
-    
+
     trainer.logger = logger
     trainer.callbacks = list(callbacks.values())
-    
+
     logging.info("Starting Evaluation!")
-    trainer.predict(model, 
-                    datamodule=data, 
+    trainer.predict(model,
+                    datamodule=data,
                     return_predictions=False)
     return

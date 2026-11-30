@@ -28,12 +28,12 @@ logger = logging.getLogger(__name__)
 
 class CodonFMDataModule(L.LightningDataModule):
     """Unified Lightning DataModule that combines functionality from all existing datamodules.
-    
+
     This datamodule can handle:
     - Pretraining with CodonMemmapDataset
     - Finetuning with any dataset
     - Evaluation/prediction tasks
-    
+
     Args:
         dataset (Callable): A callable that returns a dataset.
         seed (int): Random seed.
@@ -67,7 +67,7 @@ class CodonFMDataModule(L.LightningDataModule):
                  mode: TrainerModes = TrainerModes.PRETRAIN,
                  ):
         super().__init__()
-        
+
         self.seed = seed
         self.init_consumed_samples = 0
         self.init_global_step = 0
@@ -76,7 +76,7 @@ class CodonFMDataModule(L.LightningDataModule):
         self.mode = mode
         if self.mode == TrainerModes.PREDICT:
             shuffle = False
-        
+
         self.shuffle = shuffle
         self.train_batch_size = train_batch_size
         self.val_batch_size = val_batch_size
@@ -87,7 +87,7 @@ class CodonFMDataModule(L.LightningDataModule):
         self.train_iters = train_iters
 
         self.micro_batch_size = self.train_batch_size
-        self.global_batch_size = self.train_batch_size * self.world_size * self.gradient_accumulation_steps 
+        self.global_batch_size = self.train_batch_size * self.world_size * self.gradient_accumulation_steps
 
         self.collate_fn = collate_fn
         self.pin_memory = pin_memory
@@ -123,14 +123,14 @@ class CodonFMDataModule(L.LightningDataModule):
         if self.mode == TrainerModes.PREDICT:
             # For prediction mode, return test dataloader
             return self.test_dataloader()
-        
+
         train_ds = self.dataset.get_train(self.hparams.process_item)
-        
+
         if self.train_iters:
             train_samples = self.train_iters * self.global_batch_size
         else:
             train_samples = len(train_ds)
-            
+
         consumed_samples = self.calc_consumed_samples()
         train_ds = self.get_stateful_dataset(train_ds,
                                      total_samples=train_samples,
@@ -209,7 +209,7 @@ class CodonFMDataModule(L.LightningDataModule):
             # Training mode - use trainer global step
             total_samples = self.train_iters * self.global_batch_size
             consumed_samples = min((self.trainer.global_step - self.init_global_step) * self.global_batch_size, total_samples)
-        
+
         consumed_samples = self.init_consumed_samples + consumed_samples
         return consumed_samples
 
@@ -225,7 +225,7 @@ class CodonFMDataModule(L.LightningDataModule):
         state_dict['consumed_samples'] = self.calc_consumed_samples()
         if hasattr(self, "trainer") and self.trainer is not None:
             state_dict['global_step'] = self.trainer.global_step
-        
+
         return state_dict
 
     def load_state_dict(self, state_dict: Dict[str, Any]) -> None:

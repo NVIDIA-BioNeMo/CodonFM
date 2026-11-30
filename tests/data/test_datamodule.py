@@ -27,10 +27,10 @@ class SimpleIndexDataset(Dataset):
         self.size = size
         self.split = split
         self.data = list(range(size))
-    
+
     def __len__(self):
         return self.size
-    
+
     def __getitem__(self, idx):
         return {'index': self.data[idx], 'split': self.split}
 
@@ -44,13 +44,13 @@ class IndexTrackingDataset:
         self.train_size = train_size
         self.val_size = 32
         self.test_size = 16
-        
+
     def get_train(self, process_item=None):
         return SimpleIndexDataset(self.train_size, 'train')
-    
+
     def get_validation(self, process_item=None):
         return SimpleIndexDataset(self.val_size, 'val')
-    
+
     def get_test(self, process_item=None):
         return SimpleIndexDataset(self.test_size, 'test')
 
@@ -96,7 +96,7 @@ def test_train_dataloader_indices(datamodule):
     """Test that training dataloader properly handles indices with StatefulDataset."""
     datamodule.setup('fit')
     train_loader = datamodule.train_dataloader()
-    
+
     # Get one full pass through the dataset
     all_indices = []
     for batch in train_loader:
@@ -105,14 +105,14 @@ def test_train_dataloader_indices(datamodule):
         all_indices.extend(indices)
         # All batches should be full size since drop_last=True
         assert len(indices) == datamodule.train_batch_size
-    
+
     # We should get complete batches up to the dataset size
     expected_total_samples = (datamodule.dataset.train_size // datamodule.train_batch_size) * datamodule.train_batch_size
     assert len(all_indices) == expected_total_samples
-    
+
     # Verify that indices are within bounds of original dataset
     assert all(0 <= idx < datamodule.dataset.train_size for idx in all_indices)
-    
+
     # Since shuffle is True, verify that we're getting shuffled indices
     assert sorted(all_indices) != all_indices  # not in order
     assert len(set(all_indices)) == len(all_indices)  # no repeats in first epoch
@@ -120,13 +120,13 @@ def test_train_dataloader_indices(datamodule):
 def test_train_dataloader_multiple_epochs(datamodule):
     """Test that StatefulDataset provides correct samples across epochs."""
     datamodule.setup('fit')
-    
+
     # Get first epoch
     first_epoch_indices = []
     train_loader = datamodule.train_dataloader()
     for batch in train_loader:
         first_epoch_indices.extend(batch['indices'].tolist())
-    
+
     # Create new datamodule with consumed_samples = dataset_size
     # This should give us samples from the second epoch
     new_datamodule = CodonFMDataModule(
@@ -138,15 +138,15 @@ def test_train_dataloader_multiple_epochs(datamodule):
         train_batch_size=4,
         shuffle=True
     )
-    new_datamodule.init_consumed_samples = datamodule.dataset.train_size 
+    new_datamodule.init_consumed_samples = datamodule.dataset.train_size
     new_datamodule.setup('fit')
-    
+
     # Get second epoch
     second_epoch_indices = []
     train_loader = new_datamodule.train_dataloader()
     for batch in train_loader:
         second_epoch_indices.extend(batch['indices'].tolist())
-    
+
 
     assert len(first_epoch_indices) == len(second_epoch_indices)
     assert len(set(first_epoch_indices)) == len(first_epoch_indices)
@@ -157,7 +157,7 @@ def test_train_dataloader_multiple_epochs(datamodule):
     if remaining_samples >= datamodule.dataset.train_size:
         # We managed to consume (at least) one *full* epoch → expect all unique.
         assert len(set(second_epoch_indices)) == len(second_epoch_indices)
-    
+
     # 3. For datasets that are an exact multiple of the batch size we should see
     #    *all* indices in the epoch.  Otherwise we only get full batches up to
     #    ``floor(train_size / batch_size) * batch_size``.
@@ -166,7 +166,7 @@ def test_train_dataloader_multiple_epochs(datamodule):
 
         if remaining_samples >= datamodule.dataset.train_size:
             assert sorted(second_epoch_indices) == list(range(datamodule.dataset.train_size))
-    
+
     # 4. Ensure the two epochs have different shuffle orders
     assert first_epoch_indices != second_epoch_indices
 
@@ -211,7 +211,7 @@ def test_train_uses_stateful_dataset_and_disables_shuffle():
 def test_consumed_samples_resumption(datamodule):
     """Test that resuming from consumed samples maintains proper indexing."""
     datamodule.setup('fit')
-    
+
     # Get initial sequence of indices
     initial_indices = []
     train_loader = datamodule.train_dataloader()
@@ -219,7 +219,7 @@ def test_consumed_samples_resumption(datamodule):
         if i >= 2:  # Get first 2 batches
             break
         initial_indices.extend(batch['indices'].tolist())
-    
+
     # Create new datamodule with consumed samples
     consumed_samples = len(initial_indices)
     new_datamodule = CodonFMDataModule(
@@ -233,12 +233,12 @@ def test_consumed_samples_resumption(datamodule):
     )
     new_datamodule.init_consumed_samples = consumed_samples
     new_datamodule.setup('fit')
-    
+
     # Get next batch from new datamodule
     resumed_loader = new_datamodule.train_dataloader()
     resumed_batch = next(iter(resumed_loader))
     resumed_indices = resumed_batch['indices'].tolist()
-    
+
     # Since we're using StatefulDataset with shuffling, we can't guarantee exact indices
     # but we can verify they're within bounds and the batch size is correct
     assert len(resumed_indices) == datamodule.train_batch_size  # Should always be full batch due to drop_last=True

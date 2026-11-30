@@ -96,12 +96,12 @@ class TestTokenizer:
         tokenizer = Tokenizer(seq_type="dna", token_type_mode=token_type_mode)
         assert tokenizer.token_type_mode == token_type_mode
         assert hasattr(tokenizer, "token_type_encoder")
-        
+
         # Test create_token_type_ids_from_sequences
         tokens = ["<CLS>", "ATG", "CGT", "<SEP>"]
         ids = tokenizer.convert_tokens_to_ids(tokens)
         token_type_ids = tokenizer.create_token_type_ids_from_sequences(ids)
-        
+
         if token_type_mode == 'regular':
             assert all(t_id == 0 for t_id in token_type_ids)
         elif token_type_mode == 'regular_special':
@@ -145,7 +145,7 @@ class TestTokenizer:
         # So it will return UNK for both.
         unk_aa_id = tokenizer.encoder_aa[tokenizer.unk_token]
         assert encoded == [unk_aa_id, unk_aa_id]
-        
+
         # If the input is amino acids, it should work.
         seq_aa = "AR" # Alanine, Arginine
         encoded_aa = tokenizer.encode_aa(seq_aa)

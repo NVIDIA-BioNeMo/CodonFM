@@ -39,7 +39,7 @@ class TestRankedLogger:
     def test_log_all_ranks(self, mock_logger, rank):
         set_rank(rank)
         logger = RankedLogger(name="test_logger", rank_zero_only=False)
-        
+
         msg = "test message"
         logger.log(logging.INFO, msg)
 
@@ -52,7 +52,7 @@ class TestRankedLogger:
     def test_log_rank_zero_only_flag(self, mock_logger, rank):
         set_rank(rank)
         logger = RankedLogger(name="test_logger", rank_zero_only=True)
-        
+
         msg = "test message"
         logger.log(logging.INFO, msg)
 
@@ -68,10 +68,10 @@ class TestRankedLogger:
     def test_log_specific_rank_kwarg(self, mock_logger, current_rank, target_rank):
         set_rank(current_rank)
         logger = RankedLogger(name="test_logger", rank_zero_only=False)
-        
+
         msg = "test message"
         logger.log(logging.INFO, msg, rank=target_rank)
-        
+
         if current_rank == target_rank:
             mock_logger.log.assert_called_once()
             args, _ = mock_logger.log.call_args
@@ -79,7 +79,7 @@ class TestRankedLogger:
             assert f"[rank: {current_rank}] {msg}" in args[1]
         else:
             mock_logger.log.assert_not_called()
-    
+
     def test_rank_not_set(self, mock_logger):
         if hasattr(rank_zero_only, 'rank'):
             del rank_zero_only.rank
@@ -95,5 +95,5 @@ class TestRankedLogger:
 
         logger = RankedLogger(name="test_logger")
         logger.log(logging.DEBUG, "a message")
-        
-        mock_logger.log.assert_not_called() 
+
+        mock_logger.log.assert_not_called()

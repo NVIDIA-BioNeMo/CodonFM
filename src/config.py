@@ -53,7 +53,7 @@ def get_dataset_config(args: Any, process_item_cfg: fdl.Partial) -> fdl.Config:
     Raises:
         ValueError: If the dataset name is unknown or import fails.
     """
-    
+
     class_name = args.dataset_name
     if args.mode == TrainerModes.PREDICT and class_name == "CodonMemmapDataset":
         raise ValueError(
@@ -378,7 +378,7 @@ def get_trainer_config(args: Any) -> Dict[str, Any]:
         trainer_kwargs['check_val_every_n_epoch'] = args.check_val_every_n_epoch
     else:
         trainer_kwargs['val_check_interval'] = args.val_check_interval
-    
+
     return trainer_kwargs
 
 def create_strategy_from_config(trainer_kwargs: Dict[str, Any]) -> Any:

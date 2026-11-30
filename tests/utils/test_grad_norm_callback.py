@@ -45,45 +45,45 @@ class TestGradientNormLogger:
     def test_on_after_backward_log_step(self, pl_module, trainer):
         log_every_n_steps = 10
         callback = GradientNormLogger(log_every_n_steps=log_every_n_steps)
-        
+
         trainer.global_step = 20 # a multiple of log_every_n_steps
-        
+
         callback.on_after_backward(trainer, pl_module)
-        
+
         # Calculate expected avg_grad_norm
         weight_norm = torch.norm(pl_module.layer.weight.grad).item()
         bias_norm = torch.norm(pl_module.layer.bias.grad).item()
         expected_avg_grad_norm = (weight_norm + bias_norm) / 2
-        
+
         pl_module.log.assert_called_once_with(
-            'avg_grad_norm', 
-            expected_avg_grad_norm, 
-            on_step=True, 
-            on_epoch=False, 
-            prog_bar=False, 
+            'avg_grad_norm',
+            expected_avg_grad_norm,
+            on_step=True,
+            on_epoch=False,
+            prog_bar=False,
             logger=True
         )
 
     def test_on_after_backward_not_log_step(self, pl_module, trainer):
         log_every_n_steps = 10
         callback = GradientNormLogger(log_every_n_steps=log_every_n_steps)
-        
+
         trainer.global_step = 19 # not a multiple of log_every_n_steps
-        
+
         callback.on_after_backward(trainer, pl_module)
-        
+
         pl_module.log.assert_not_called()
 
     def test_on_after_backward_no_grads(self, pl_module, trainer):
         log_every_n_steps = 10
         callback = GradientNormLogger(log_every_n_steps=log_every_n_steps)
-        
+
         trainer.global_step = 20
-        
+
         # Remove grads
         pl_module.layer.weight.grad = None
         pl_module.layer.bias.grad = None
-        
+
         callback.on_after_backward(trainer, pl_module)
 
         pl_module.log.assert_not_called()
@@ -91,21 +91,21 @@ class TestGradientNormLogger:
     def test_on_after_backward_some_grads_none(self, pl_module, trainer):
         log_every_n_steps = 10
         callback = GradientNormLogger(log_every_n_steps=log_every_n_steps)
-        
+
         trainer.global_step = 20
-        
+
         # Remove one of the grads
         pl_module.layer.bias.grad = None
 
         callback.on_after_backward(trainer, pl_module)
 
         expected_avg_grad_norm = torch.norm(pl_module.layer.weight.grad).item()
-        
+
         pl_module.log.assert_called_once_with(
-            'avg_grad_norm', 
-            expected_avg_grad_norm, 
-            on_step=True, 
-            on_epoch=False, 
-            prog_bar=False, 
+            'avg_grad_norm',
+            expected_avg_grad_norm,
+            on_step=True,
+            on_epoch=False,
+            prog_bar=False,
             logger=True
-        ) 
+        )

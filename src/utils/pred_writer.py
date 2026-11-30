@@ -142,13 +142,13 @@ class PredWriter(BasePredictionWriter):
         for key, batches in merged_data.items():
             all_data = []
             max_rank = max(max(rank_data.keys()) for rank_data in batches.values())
-        
+
             for batch_idx, rank_data in sorted(batches.items()):
                 batch_data = [None] * (max_rank + 1)
-            
+
                 for rank, data in rank_data.items():
                     batch_data[rank] = data
-                
+
                 # - reconstruct the original order based on the sampling logic
                 total_size = sum(len(batch_data[rank]) for rank in range(len(batch_data)) if batch_data[rank] is not None)
                 num_replicas = max_rank + 1
@@ -156,16 +156,16 @@ class PredWriter(BasePredictionWriter):
                 data_shape = (total_size,) + sample_data.shape[1:]
                 dtype = batch_data[0].dtype
                 reconstructed_data = np.empty(data_shape, dtype=dtype if batch_data[0] is not None else float)
-                
+
                 for rank in range(len(batch_data)):
                     if batch_data[rank] is not None:
                         indices = list(range(rank, total_size, num_replicas))
                         for i, idx in enumerate(indices):
                             if i < len(batch_data[rank]):
                                 reconstructed_data[idx] = batch_data[rank][i]
-                                
+
                 all_data.append(reconstructed_data)
-            
+
             merged_array = np.concatenate(all_data, axis=0)
             merged_file_path = os.path.join(self.output_dir, f"{key}_merged.npy")
             np.save(merged_file_path, merged_array)
@@ -173,7 +173,7 @@ class PredWriter(BasePredictionWriter):
         if self.delete_after_merge:
             for file in all_files:
                 os.remove(os.path.join(self.output_dir, file))
-            
+
     def write_on_batch_end(
         self, trainer, pl_module, prediction, batch_indices, batch, batch_idx, dataloader_idx
     ):
@@ -209,12 +209,12 @@ class PredWriter(BasePredictionWriter):
         """
         if len(self.predictions_buffer) > 0:
             consumed_samples = trainer.datamodule.calc_consumed_samples()
-            batch_idx = consumed_samples // trainer.datamodule.global_batch_size 
+            batch_idx = consumed_samples // trainer.datamodule.global_batch_size
             adjusted_batch_idx = (
                 batch_idx + int((consumed_samples % trainer.datamodule.global_batch_size) > 0)
             )
             self._save_predictions(trainer, adjusted_batch_idx)
-        
+
         trainer.strategy.barrier()
         if self.merge_on_epoch_end and trainer.is_global_zero:
             self._merge_predictions()

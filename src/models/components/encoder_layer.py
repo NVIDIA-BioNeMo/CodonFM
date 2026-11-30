@@ -30,7 +30,7 @@ class EncoderLayer(nn.Module):
     (attention/FFN) and another one within the sub-layer, before the residual connection.
 
     The data flow is as follows:
-    Attention block: 
+    Attention block:
         x_attn = MHA(LN(x))
         x = x + Dropout(Dense(LN(x_attn)))
     FFN block:
@@ -90,16 +90,16 @@ class EncoderLayer(nn.Module):
         ff_hidden_states = self.post_ffn_layer_norm(ff_hidden_states)
         ff_hidden_states = self.output_dense(ff_hidden_states)
         ff_hidden_states = self.ffn_dropout(ff_hidden_states)
-        
+
         # Second residual connection.
         return ff_hidden_states + ff_input
-    
+
     def forward(
         self,
         hidden_states: torch.Tensor,
         attention_mask: Optional[torch.FloatTensor] = None,
     ) -> torch.Tensor:
-        
+
         # Attention block: x' = x + Dropout(Dense(LN(MHA(LN(x)))))
         # Apply pre-attention layer normalization.
         attn_input = self.pre_attn_layer_norm(hidden_states)
@@ -112,11 +112,9 @@ class EncoderLayer(nn.Module):
         attn_output = self.post_attn_layer_norm(attn_output)
         attn_output = self.post_attn_dense(attn_output)
         attn_output = self.attn_dropout(attn_output)
-        
+
         # First residual connection.
         attention_output = hidden_states + attn_output
-        
+
         layer_output = self.ffn(attention_output)
         return layer_output
-
-

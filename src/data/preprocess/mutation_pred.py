@@ -22,13 +22,13 @@ def _construct_sentence(ref_seq, codon_position, ref_codon, alt_codon, context_l
     input_sequence_toks = tokenizer.tokenize(ref_seq)
     input_sequence_toks = tokenizer.convert_tokens_to_ids(input_sequence_toks)
     input_sequence_toks = np.asarray(input_sequence_toks)[:(context_length - 2)]
-    
+
     # - add CLS token
     input_sequence_toks = np.insert(input_sequence_toks, 0, tokenizer.cls_token_id)
-    
+
     # - add SEP token
     input_sequence_toks = np.append(input_sequence_toks, tokenizer.sep_token_id)
-    
+
     ref_codon_toks = tokenizer.convert_tokens_to_ids(ref_codon)
     alt_codon_toks = tokenizer.convert_tokens_to_ids(alt_codon)
 
@@ -41,24 +41,24 @@ def _construct_sentence(ref_seq, codon_position, ref_codon, alt_codon, context_l
             input_sequence_toks[mutation_token_idx] = alt_codon_toks
     else:
         raise ValueError(f"Mutation token index {mutation_token_idx} is out of bounds for input sequence of length {len(input_sequence_toks)}")
-    
+
     attention_mask = np.ones(context_length, dtype=np.int64)
     attention_mask[len(input_sequence_toks):] = 0
-    input_sequence_toks = np.pad(input_sequence_toks, (0, max(0, context_length - len(input_sequence_toks))), 
+    input_sequence_toks = np.pad(input_sequence_toks, (0, max(0, context_length - len(input_sequence_toks))),
                                  mode='constant', constant_values=tokenizer.pad_token_id)
     input_sequence_toks = input_sequence_toks[:context_length]
     return input_sequence_toks, ref_codon_toks, alt_codon_toks, attention_mask, mutation_token_idx
 
-def mlm_process_item(ref_seq, codon_position, ref_codon, alt_codon, context_length, tokenizer, mask_mutation=True):    
-    input_sequence_toks, ref_codon_toks, alt_codon_toks, attention_mask, mutation_token_idx = _construct_sentence(ref_seq, 
-                                                                                                                  codon_position, 
-                                                                                                                  ref_codon, 
-                                                                                                                  alt_codon, 
-                                                                                                                  context_length, 
-                                                                                                                  tokenizer, 
-                                                                                                                  mask_mutation=mask_mutation, 
+def mlm_process_item(ref_seq, codon_position, ref_codon, alt_codon, context_length, tokenizer, mask_mutation=True):
+    input_sequence_toks, ref_codon_toks, alt_codon_toks, attention_mask, mutation_token_idx = _construct_sentence(ref_seq,
+                                                                                                                  codon_position,
+                                                                                                                  ref_codon,
+                                                                                                                  alt_codon,
+                                                                                                                  context_length,
+                                                                                                                  tokenizer,
+                                                                                                                  mask_mutation=mask_mutation,
                                                                                                                   use_alt=False)
-    
+
     return {
         MetadataFields.INPUT_IDS: np.asarray(input_sequence_toks, dtype=np.int64),
         MetadataFields.REF_CODON_TOKS: np.asarray(ref_codon_toks, dtype=np.int64),
@@ -69,15 +69,15 @@ def mlm_process_item(ref_seq, codon_position, ref_codon, alt_codon, context_leng
 
 
 def likelihood_process_item(ref_seq, codon_position, ref_codon, alt_codon, context_length, tokenizer):
-    input_sequence_toks, _, _, attention_mask, _ = _construct_sentence(ref_seq, 
-                                                                       codon_position, 
-                                                                       ref_codon, 
-                                                                       alt_codon, 
-                                                                       context_length, 
-                                                                       tokenizer, 
-                                                                       mask_mutation=False, 
+    input_sequence_toks, _, _, attention_mask, _ = _construct_sentence(ref_seq,
+                                                                       codon_position,
+                                                                       ref_codon,
+                                                                       alt_codon,
+                                                                       context_length,
+                                                                       tokenizer,
+                                                                       mask_mutation=False,
                                                                        use_alt=True)
-    
+
     return {
         MetadataFields.INPUT_IDS: np.asarray(input_sequence_toks, dtype=np.int64),
         MetadataFields.ATTENTION_MASK: np.asarray(attention_mask, dtype=np.int64),
