@@ -20,6 +20,7 @@ from os import PathLike
 from typing import Any, Union
 
 import torch
+from lightning.pytorch.strategies import FSDPStrategy
 
 
 def install_legacy_checkpoint_aliases() -> None:
@@ -45,3 +46,19 @@ def load_trusted_checkpoint(
         map_location=map_location,
         weights_only=False,
     )
+
+
+class TrustedFSDPStrategy(FSDPStrategy):
+    """Allow serialized hyperparameters in project-controlled checkpoints.
+
+    Lightning 2.6.6 does not forward Trainer.fit's weights_only option when
+    restoring after strategy setup. Keep the trusted-checkpoint policy here
+    so FSDP can also restore metadata containing optimizer/scheduler factories.
+    """
+
+    def load_checkpoint(self, checkpoint_path, weights_only=None):
+        if weights_only is None:
+            weights_only = False
+        if not weights_only:
+            install_legacy_checkpoint_aliases()
+        return super().load_checkpoint(checkpoint_path, weights_only=weights_only)

@@ -26,6 +26,7 @@ import torch.utils.checkpoint
 from torch.distributed.fsdp.wrap import wrap
 
 from lightning import LightningModule
+from lightning.pytorch.strategies import FSDPStrategy
 
 from torchmetrics import MeanMetric
 from transformers.utils import logging
@@ -460,7 +461,7 @@ class EncodonPL(LightningModule):
         if gradient_clip_algorithm not in ('norm', 'value', None):
             raise ValueError("gradient_clip_algorithm must be one of: 'norm', 'value', None")
 
-        if self.trainer.strategy.__class__.__name__ == "FSDPStrategy":
+        if isinstance(self.trainer.strategy, FSDPStrategy):
             if gradient_clip_algorithm not in ('norm', None):
                 raise ValueError("FSDP only supports 'norm' gradient clipping")
             # For FSDP, use torch.nn.utils.clip_grad_norm_ directly

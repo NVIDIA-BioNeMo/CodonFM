@@ -39,7 +39,8 @@ def train(config: Dict[str, Any],
 
     Args:
         config: A dictionary containing the configuration for the model, data, and trainer.
-        ckpt_path: The path to the checkpoint file to resume training from.
+        ckpt_path: A full checkpoint file or an FSDP sharded checkpoint directory
+            to resume training from.
         seed: The random seed to use for reproducibility.
     """
     seed_everything(seed, workers=True)
@@ -57,7 +58,9 @@ def train(config: Dict[str, Any],
     if logger and hasattr(logger, "log_hyperparams"):
         logger.log_hyperparams(config_dict)
         
-    if os.path.exists(ckpt_path):
+    # Sharded FSDP checkpoints are directories. Initialize the model normally
+    # and let Trainer.fit restore their model, optimizer and loop state.
+    if os.path.isfile(ckpt_path):
         state_dict = load_trusted_checkpoint(ckpt_path)
         model.configure_model(state_dict=state_dict.get("state_dict"))
     else:

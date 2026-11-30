@@ -62,6 +62,67 @@ def test_train_resumes_trusted_checkpoint(tmp_path, monkeypatch):
     aliases.assert_called_once_with()
 
 
+def test_train_delegates_sharded_checkpoint_restore_to_trainer(tmp_path, monkeypatch):
+    config, trainer, model, data = _mock_runtime(monkeypatch)
+    checkpoint_path = tmp_path / "last.ckpt"
+    checkpoint_path.mkdir()
+    (checkpoint_path / ".metadata").touch()
+    loader = MagicMock(side_effect=AssertionError("must not load a directory"))
+    aliases = MagicMock()
+    monkeypatch.setattr(tasks, "load_trusted_checkpoint", loader)
+    monkeypatch.setattr(tasks, "install_legacy_checkpoint_aliases", aliases)
+
+    tasks.train(config, ckpt_path=str(checkpoint_path), seed=1, config_dict={},
+                out_dir=str(tmp_path / "train"))
+
+    loader.assert_not_called()
+    model.configure_model.assert_called_once_with()
+    trainer.fit.assert_called_once_with(
+        model, datamodule=data, ckpt_path=str(checkpoint_path), weights_only=False,
+    )
+    aliases.assert_called_once_with()
+
+
+def test_train_initializes_without_checkpoint(tmp_path, monkeypatch):
+    config, trainer, model, data = _mock_runtime(monkeypatch)
+    loader = MagicMock()
+    aliases = MagicMock()
+    monkeypatch.setattr(tasks, "load_trusted_checkpoint", loader)
+    monkeypatch.setattr(tasks, "install_legacy_checkpoint_aliases", aliases)
+
+    tasks.train(config, ckpt_path=str(tmp_path / "last.ckpt"), seed=1,
+                config_dict={}, out_dir=str(tmp_path / "train"))
+
+    loader.assert_not_called()
+    aliases.assert_not_called()
+    model.configure_model.assert_called_once_with()
+    trainer.fit.assert_called_once_with(model, datamodule=data, ckpt_path=None)
+
+
+@pytest.mark.parametrize("initial_format", ["ckpt", "safetensors"])
+def test_finetune_resumes_sharded_checkpoint(tmp_path, monkeypatch, initial_format):
+    config, trainer, model, data = _mock_runtime(monkeypatch)
+    pretrained_path = tmp_path / f"pretrained.{initial_format}"
+    pretrained_path.touch()
+    checkpoint_path = tmp_path / "last.ckpt"
+    checkpoint_path.mkdir()
+    (checkpoint_path / ".metadata").touch()
+    loader = MagicMock(side_effect=AssertionError("must resume the fine-tuning checkpoint"))
+    monkeypatch.setattr(tasks, "load_trusted_checkpoint", loader)
+    monkeypatch.setattr(tasks, "load_file", loader)
+    monkeypatch.setattr(tasks, "install_legacy_checkpoint_aliases", MagicMock())
+
+    tasks.finetune(config, pretrained_ckpt_path=str(pretrained_path), seed=1,
+                   resume_trainer_state=False, config_dict={},
+                   out_dir=str(tmp_path / "finetune"), ckpt_path=str(checkpoint_path))
+
+    loader.assert_not_called()
+    model.configure_model.assert_called_once_with()
+    trainer.fit.assert_called_once_with(
+        model, datamodule=data, ckpt_path=str(checkpoint_path), weights_only=False,
+    )
+
+
 def test_finetune_preserves_safetensors_loading(tmp_path, monkeypatch):
     config, trainer, model, _ = _mock_runtime(monkeypatch)
     pretrained_path = tmp_path / "pretrained.safetensors"

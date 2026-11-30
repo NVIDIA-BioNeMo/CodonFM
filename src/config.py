@@ -26,7 +26,6 @@ from lightning.pytorch.callbacks import (
 )
 from lightning.pytorch.loggers import CSVLogger, WandbLogger
 import torch
-from lightning.pytorch.strategies import FSDPStrategy
 from torch.distributed.fsdp.wrap import transformer_auto_wrap_policy
 
 from src.data.datamodule import CodonFMDataModule
@@ -37,6 +36,7 @@ from src.models.encodon_pl import EncodonPL
 from src.models.components.encoder_layer import EncoderLayer
 from src.utils.scheduler import linear_scheduler_with_warmup_lr_lambda
 from src.utils.pred_writer import PredWriter
+from src.utils.checkpoints import TrustedFSDPStrategy
 from src.inference.encodon import EncodonInference
 
 # Datasets
@@ -270,6 +270,12 @@ MODEL_ARCHITECTURES: Dict[str, Dict[str, Any]] = {
         "num_attention_heads": 16,
         "num_hidden_layers": 18,
     },
+    "encodon_5b": {
+        "hidden_size": 4096,
+        "intermediate_size": 16384,
+        "num_attention_heads": 32,
+        "num_hidden_layers": 24,
+    },
 }
 
 def get_model_config(args: Any) -> fdl.Config:
@@ -393,7 +399,7 @@ def create_strategy_from_config(trainer_kwargs: Dict[str, Any]) -> Any:
                 transformer_layer_cls.add(EncoderLayer)
 
 
-        strategy = FSDPStrategy(
+        strategy = TrustedFSDPStrategy(
             auto_wrap_policy=functools.partial(
                 transformer_auto_wrap_policy,
                 transformer_layer_cls=transformer_layer_cls,

@@ -76,7 +76,7 @@ def get_parser():
     parser.add_argument("--split_name_prefix", type=str, default="")
 
     # Model arguments
-    parser.add_argument("--model_name", type=str, required=True, choices=["encodon_80m", "encodon_600m", "encodon_1b"])
+    parser.add_argument("--model_name", type=str, required=True, choices=["encodon_80m", "encodon_600m", "encodon_1b", "encodon_5b"])
     parser.add_argument("--lr", type=float, default=None)
     parser.add_argument("--weight_decay", type=float, default=0.01)
     parser.add_argument("--max_steps", type=int, default=10_000_000)
