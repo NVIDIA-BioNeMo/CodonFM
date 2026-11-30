@@ -1,12 +1,12 @@
 # CodonFM: Foundation Models for Codon Sequences
 
-CodonFM is a fully open-source suite of foundation models trained directly on codon sequences to learn contextual codon representations and enable downstream codon-aware tasks. We release the entire stack: code, training/finetuning/evaluation scripts, dockerized environments, experiment templates, and pre-trained model weights under an open license for transparent and reproducible use. 
+CodonFM is a fully open-source suite of foundation models trained directly on codon sequences to learn contextual codon representations and enable downstream codon-aware tasks. We release the entire stack: code, training/finetuning/evaluation scripts, dockerized environments, experiment templates, and pre-trained model weights under an open license for transparent and reproducible use.
 
-Our primary model family, Encodon, uses masked language modeling over codons with scalable architectures (80M to 1B) and efficient memmapped data pipelines. Public links to the pre-trained checkpoints are here: [80M](https://huggingface.co/nvidia/NV-CodonFM-Encodon-80M-v1), [600M](https://huggingface.co/nvidia/NV-CodonFM-Encodon-600M-v1), [1B](https://huggingface.co/nvidia/NV-CodonFM-Encodon-1B-v1), [1B-Cdwt](https://huggingface.co/nvidia/NV-CodonFM-Encodon-Cdwt-1B-v1). 
+Our primary model family, Encodon, uses masked language modeling over codons with scalable architectures (80M to 5B) and efficient memmapped data pipelines. Public links to the pre-trained checkpoints are here: [80M](https://huggingface.co/nvidia/NV-CodonFM-Encodon-80M-v1), [600M](https://huggingface.co/nvidia/NV-CodonFM-Encodon-600M-v1), [1B](https://huggingface.co/nvidia/NV-CodonFM-Encodon-1B-v1), [1B-Cdwt](https://huggingface.co/nvidia/NV-CodonFM-Encodon-Cdwt-1B-v1), [5B](https://huggingface.co/nvidia/CodonFM-Encodon-5B-v1), [5B-CDWT](https://huggingface.co/nvidia/CodonFM-Encodon-5B-CDWT-v1).
 
 The checkpoints can also be found on NGC [here](https://catalog.ngc.nvidia.com/orgs/nvidia/teams/clara/models/nv_codonfm_encodon).
 
-**Release v1.1 security scope:** This branch contains the Encodon model family and the release package and container security updates.
+**Release v2 scope:** This branch is scoped as an **Encodon 5B release**, adding random-masking and codon frequency-weighted pretraining configurations and scripts alongside the existing Encodon models. The package version is `2.0`, with dependencies consolidated in `pyproject.toml`, a `uv.lock` lockfile, and the NVIDIA PyTorch 26.09 container image.
 
 ## Methodology and Results
 
@@ -26,7 +26,7 @@ Note: Sajad Darabi, Fan Cao and Mohsen Naghipourfar are equal contributing first
 Corresponding Author: Hani Goodarzi and Laksshman Sundaram
 
 ## Accelerated CodonFM
-This repository contains the exact code used in the [pre-print](#methodology-and-results). 
+This repository contains the exact code used in the [pre-print](#methodology-and-results).
 
 An accelerated version of the codebase is available in [BioNeMo Framework Recipes](https://github.com/NVIDIA/bionemo-framework/tree/main/bionemo-recipes/recipes/codonfm_ptl_te), which uses [TransformerEngine](https://github.com/NVIDIA/TransformerEngine) to accelerate training and inference. Accelerated checkpoints are available for all Encodon model variants: [80M](https://huggingface.co/nvidia/NV-CodonFM-Encodon-TE-80M-v1), [600M](https://huggingface.co/nvidia/NV-CodonFM-Encodon-TE-600M-v1), [1B](https://huggingface.co/nvidia/NV-CodonFM-Encodon-TE-1B-v1), [1B-Cdwt](https://huggingface.co/nvidia/NV-CodonFM-Encodon-TE-Cdwt-1B-v1).
 
@@ -39,6 +39,7 @@ An accelerated version of the codebase is available in [BioNeMo Framework Recipe
 - [Running Training/Finetuning/Evaluation](#running-trainingfinetuningevaluation)
 - [Using Wandb with CodonFM](#using-wandb-with-codonfm)
 - [Testing](#testing)
+- [Blackwell GPU inference](#blackwell-gpu-inference)
 - [License](#license)
 - [Contact](#contact)
 
@@ -52,6 +53,8 @@ Encodon 80M | MLM (random p=0.15) | 1024 | 6 | 8 | 4096 | `mlm/encodon_80m.sh` |
 Encodon 600M | MLM (random p=0.15) | 2048 | 12 | 16 | 8192 | `mlm/encodon_600m.sh` |  [link](https://huggingface.co/nvidia/NV-CodonFM-Encodon-600M-v1)
 Encodon 1B | MLM (random p=0.15) | 2048 | 18 | 16 | 8192 | `mlm/encodon_1b.sh` |  [link](https://huggingface.co/nvidia/NV-CodonFM-Encodon-1B-v1)
 Encodon 1B (CDSWT) | MLM (codon frequency-weighted) | 2048 | 18 | 16 | 8192 | `cdswt/encodon_1b.sh` |  [link](https://huggingface.co/nvidia/NV-CodonFM-Encodon-Cdwt-1B-v1)
+Encodon 5B | MLM (random p=0.15) | 4096 | 24 | 32 | 16384 | `mlm/encodon_5b.sh` | [link](https://huggingface.co/nvidia/CodonFM-Encodon-5B-v1)
+Encodon 5B (CDSWT) | MLM (codon frequency-weighted) | 4096 | 24 | 32 | 16384 | `cdswt/encodon_5b.sh` | [link](https://huggingface.co/nvidia/CodonFM-Encodon-5B-CDWT-v1)
 
 ## Repository Structure
 High-level overview (NerdTree-style):
@@ -183,7 +186,7 @@ Optional path overrides:
 - `CodonMemmapDataset`: memory-mapped pre-training dataset for Encodon.
 - `MutationDataset`: dataset for mutation prediction.
 - `CodonBertDataset`: dataset to ingest codon sequences.
-**Available `--model_name` options (examples):** `encodon_80m`, `encodon_600m`, `encodon_1b`.
+**Available `--model_name` options:** `encodon_80m`, `encodon_600m`, `encodon_1b`, `encodon_5b`.
 
 #### Fine-tuning
 The publicly available checkpoints can be finetuned using the finetuning options.
@@ -264,6 +267,30 @@ This repository includes a test suite to ensure code quality and functionality. 
 ```bash
 # Run all tests
 python -m pytest tests/
+```
+
+## Blackwell GPU inference
+
+CodonFM uses xFormers for attention, whose GPU kernels may be incompatible with Blackwell GPUs
+and whose pinned `xformers==0.0.35` wheel is not available for ARM64 / Grace Blackwell (`aarch64`)
+hosts. The [compatibility patch](patches/blackwell-sdpa.patch) switches attention to PyTorch's
+native scaled dot-product attention and removes the `xformers` dependency from `Dockerfile` and
+`pyproject.toml`. Existing checkpoints remain compatible.
+
+From the repository root, apply the patch **before** building the Docker container (e.g., `bash run_dev.sh` or `docker build`):
+
+```bash
+git apply --check patches/blackwell-sdpa.patch && git apply patches/blackwell-sdpa.patch
+```
+
+If you already have a running `run_dev.sh` container on `x86_64`, restart your Python process or
+notebook kernel (and rebuild if your image contains a copy of the source or if you want the
+updated `Dockerfile` / `pyproject.toml`).
+
+To undo:
+
+```bash
+git apply --reverse --check patches/blackwell-sdpa.patch && git apply --reverse patches/blackwell-sdpa.patch
 ```
 
 ## License

@@ -14,5 +14,3 @@ This repository is currently published as a read-only project. We do not accept 
 
 ## Security
 For potential security vulnerabilities, please follow `SECURITY.md`.
-
-

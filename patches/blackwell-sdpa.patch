@@ -1,0 +1,110 @@
+diff --git a/Dockerfile b/Dockerfile
+index 98d1f80..580ba70 100644
+--- a/Dockerfile
++++ b/Dockerfile
+@@ -18,14 +18,12 @@ COPY ./pyproject.toml ./README.md ./
+ COPY ./src ./src
+ 
+ # Install dependencies
+-RUN XFORMERS_SPEC="$(python -c 'import pathlib, tomllib; config = tomllib.loads(pathlib.Path("pyproject.toml").read_text()); pathlib.Path("/tmp/codonfm-ngc-constraints.txt").write_text("\n".join(config["tool"]["codonfm"]["ngc"]["constraints"]) + "\n"); print(next(dependency for dependency in config["project"]["dependencies"] if dependency.startswith("xformers==")))')" \
+-    && pip install --no-cache-dir --no-deps --index-url \
+-        https://download.pytorch.org/whl/cu130 "$XFORMERS_SPEC" \
++RUN python -c 'import pathlib, tomllib; config = tomllib.loads(pathlib.Path("pyproject.toml").read_text()); pathlib.Path("/tmp/codonfm-ngc-constraints.txt").write_text("\n".join(config["tool"]["codonfm"]["ngc"]["constraints"]) + "\n")' \
+     && PYGMENTS_SPEC="$(python -c 'import pathlib, tomllib; print(next(dependency for dependency in tomllib.loads(pathlib.Path("pyproject.toml").read_text())["project"]["dependencies"] if dependency.startswith("pygments==")))')" \
+     && pip install --no-cache-dir --no-deps --ignore-installed "$PYGMENTS_SPEC" \
+     && pip install --no-cache-dir --constraint /tmp/codonfm-ngc-constraints.txt . \
+     && rm /tmp/codonfm-ngc-constraints.txt \
+-    && python -c "from importlib.metadata import version; assert version('torch') == '2.14.0a0+b2c75dd062.nv26.9.68203377'; assert version('torchvision') == '0.29.0a0+0fba2e84.nv26.9.68203377'; import xformers._cpp_lib as cpp; assert cpp._cpp_library_load_exception is None, cpp._cpp_library_load_exception"
++    && python -c "from importlib.metadata import version; assert version('torch') == '2.14.0a0+b2c75dd062.nv26.9.68203377'; assert version('torchvision') == '0.29.0a0+0fba2e84.nv26.9.68203377'"
+ 
+ # ----------------- Production Stage -----------------
+ FROM base AS production
+diff --git a/pyproject.toml b/pyproject.toml
+index b5b86db..4ad6d95 100644
+--- a/pyproject.toml
++++ b/pyproject.toml
+@@ -26,7 +26,6 @@ dependencies = [
+     "openpyxl==3.1.5",
+     "polars==2.0.0",
+     "tqdm==4.70.1",
+-    "xformers==0.0.35",
+     "einops==0.8.2",
+     "peft==0.21.2",
+     "fiddle==0.3.0",
+@@ -68,7 +67,6 @@ include = ["src*"]
+ constraints = [
+     "torch==2.14.0a0+b2c75dd062.nv26.9.68203377",
+     "torchvision==0.29.0a0+0fba2e84.nv26.9.68203377",
+-    "xformers==0.0.35",
+ ]
+ 
+ [tool.pytest.ini_options]
+diff --git a/src/models/components/mha.py b/src/models/components/mha.py
+index 2af7f2f..1ea6afb 100644
+--- a/src/models/components/mha.py
++++ b/src/models/components/mha.py
+@@ -15,15 +15,14 @@
+ 
+ import torch
+ from torch import nn
++from torch.nn.functional import scaled_dot_product_attention
+ from einops import rearrange
+ 
+-import xformers.ops as xops
+-
+ from src.models.components.rotary_embedding import RotaryEmbedding, apply_rotary_pos_emb
+ 
+ class MultiHeadAttention(nn.Module):
+     """
+-    Multi-Headed Self Attention module using xformers for memory-efficient attention
++    Multi-Headed Self Attention module using PyTorch scaled dot-product attention
+     and Rotary Positional Embeddings.
+ 
+     Args:
+@@ -71,11 +70,6 @@ class MultiHeadAttention(nn.Module):
+         Returns:
+             torch.Tensor: Output tensor of shape (batch_size, seq_len, embed_dim).
+         """
+-        # These assertions are likely due to hardware constraints or specific optimizations
+-        # in the version of xformers being used, which may require sequence lengths
+-        # to be a multiple of 8 for optimal performance with Tensor Cores.
+-        assert attention_mask.shape[-1] % 8 == 0, "attention_mask must be divisible by 8"
+-
+         q = self.query(x)
+         k = self.key(x)
+         v = self.value(x)
+@@ -88,24 +82,17 @@ class MultiHeadAttention(nn.Module):
+         q = apply_rotary_pos_emb(q, cos, sin)
+         k = apply_rotary_pos_emb(k, cos, sin)
+ 
+-        # The attention_mask is transformed into a bias tensor suitable for xformers.
+-        # The repeat calls ensure the mask is broadcastable across all attention heads
+-        # and reshapes a padding mask into a full attention matrix mask.
+-        attn_bias = attention_mask.repeat(1, 1, attention_mask.size(-1), 1)
+-        attn_bias = attn_bias.to(q.dtype)
+-        attn_bias = attn_bias.repeat(1, self.num_heads, 1, 1)
+-
+-        # Memory-efficient attention from xformers.
+-        x = xops.memory_efficient_attention(
+-            query=q,
+-            key=k,
+-            value=v,
+-            op=None,
+-            attn_bias=attn_bias,
+-            p=self.dropout_rate if self.training else 0.0,
++        # attention_mask is additive (0 to attend, a large negative value to mask) and broadcasts
++        # over heads and query positions.
++        x = scaled_dot_product_attention(
++            q.transpose(1, 2),
++            k.transpose(1, 2),
++            v.transpose(1, 2),
++            attn_mask=attention_mask.to(q.dtype),
++            dropout_p=self.dropout_rate if self.training else 0.0,
+         )
+ 
+-        # x: (batch_size, query_seq_len, n_head, head_dim)
+-        x = rearrange(x, "b q h d -> b q (h d)", h=self.num_heads)
++        # x: (batch_size, n_head, query_seq_len, head_dim)
++        x = rearrange(x, "b h q d -> b q (h d)")
+ 
+         return x

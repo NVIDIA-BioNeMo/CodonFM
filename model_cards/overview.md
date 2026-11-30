@@ -1,11 +1,11 @@
 # Model Overview
 
 ## Description:
-CodonFM predicts masked codons in mRNA sequences from codon-level context to enable variant effect interpretation and codon optimization as part of NVIDIA’s CodonFM Encodon family. For this family of models we have 4 models. The first set of 3 models are with randomly masked tokens with 80 million, 600 million and 1 Billion parameter. The fourth model is with 1 Billion parameters but is trained with codon frequency aware masking. <br>
+Encodon is a family of mRNA foundation models from NVIDIA's CodonFM suite that predicts masked codons in mRNA coding sequences from codon-level context, enabling variant effect interpretation and codon optimization. Encodon models are trained using a masked language modeling (MLM) objective on codon-level tokenized sequences of up to 2,046 codons. The Encodon family includes four model sizes — 80M, 600M, 1B, and 5B parameters — with additional variants trained using codon frequency aware masking (Cdwt). <br>
 
-An additional set of accelerated checkpoints also available for use.
+An additional set of accelerated checkpoints are also available for use.
 
-This model is ready for commercial/non-commercial use. <br>
+This model is ready for commercial or non-commercial use.
 
 
 ## License/Terms of Use
@@ -33,15 +33,24 @@ Hugging Face 10/27/2025 via:
     - https://huggingface.co/nvidia/NV-CodonFM-Encodon-TE-80M-v1
 - Codon Frequency Aware Mask
     - https://huggingface.co/nvidia/NV-CodonFM-Encodon-Cdwt-1B-v1
-    - https://huggingface.co/nvidia/NV-CodonFM-Encodon-TE-Cdwt-1B-v1 <br>
+    - https://huggingface.co/nvidia/NV-CodonFM-Encodon-TE-Cdwt-1B-v1
 
 NGC 10/27/2025 via https://catalog.ngc.nvidia.com/orgs/nvidia/teams/clara/models/nv_codonfm_encodon <br>
+
+5B checkpoints released on Hugging Face on December 1, 2026:
+
+- [Encodon 5B (random masking)](https://huggingface.co/nvidia/CodonFM-Encodon-5B-v1)
+- [Encodon 5B CDWT (codon frequency aware masking)](https://huggingface.co/nvidia/CodonFM-Encodon-5B-CDWT-v1)
+- [Encodon TE 5B](https://huggingface.co/nvidia/NV-CodonFM-Encodon-TE-5B-v1)
+- [Encodon TE Cdwt 5B](https://huggingface.co/nvidia/NV-CodonFM-Encodon-TE-Cdwt-5B-v1)
 
 
 
 ## Model Architecture:
-The NVIDIA CodonFM Encodon family features **Transformer-based architectures** tailored for codon-level sequence modeling in mRNA.
-Each model applies a **masked language modeling (MLM)** objective to predict masked codons from surrounding context of 2046 codons, enabling genome-scale codon optimization and synonymous variant interpretation.
+**Architecture Type:** Transformer <br>
+**Network Architecture:** Other: Transformer encoder <br>
+
+Encodon models feature a **Transformer-based architecture** tailored for codon-level sequence modeling in mRNA. Models are trained via a **masked language modeling (MLM)** objective, predicting randomly masked codons from the surrounding context of up to 2,046 codons. Cdwt variants use codon frequency aware masking during pretraining.
 
 | Model Name | Parameters |
 |-------------|-------------:|
@@ -49,6 +58,8 @@ Each model applies a **masked language modeling (MLM)** objective to predict mas
 | Encodon-600M | 6.09 × 10⁸ |
 | Encodon-1B | 9.11 × 10⁸ |
 | Encodon-Cdwt-1B | 9.11 × 10⁸ |
+| Encodon-5B | 4.85 × 10⁹ |
+| Encodon-Cdwt-5B | 4.85 × 10⁹ |
 <br>
 
 ## Input: <br>
@@ -59,16 +70,16 @@ Each model applies a **masked language modeling (MLM)** objective to predict mas
 
 
 ## Output: <br>
-**Output Type(s):** mRNA Sequence <br>
+**Output Type(s):** Other: mRNA Sequence <br>
 **Output Format:** Text <br>
 **Output Parameters:** 2D <br>
-**Other Properties Related to Output:** Numeric 2D tensor with float-point values representing probabilities of a given codon at a give position within the sequence <br>
+**Other Properties Related to Output:** Numeric 2D tensor with floating-point values representing probabilities of a given codon at each masked position within the sequence <br>
 
-Our AI models are designed and/or optimized to run on NVIDIA GPU-accelerated systems. By leveraging NVIDIA’s hardware (e.g. GPU cores) and software frameworks (e.g., CUDA libraries), the model achieves faster training and inference times compared to CPU-only solutions. <br>
+Our AI models are designed and/or optimized to run on NVIDIA GPU-accelerated systems. By leveraging NVIDIA's hardware (e.g. GPU cores) and software frameworks (e.g., CUDA libraries), the model achieves faster training and inference times compared to CPU-only solutions. <br>
 
 ## Software Integration:
 **Runtime Engine(s):**
-* PyTorch - 2.14.0a0+b2c75dd062.nv26.9.68203377 (release v1.1 container)
+* Pytorch - 2.14
 
 
 **Supported Hardware Microarchitecture Compatibility:** <br>
@@ -84,14 +95,20 @@ The integration of foundation and fine-tuned models into AI systems requires add
 
 
 ## Model Version(s):
+Encodon checkpoints can be loaded with the repository's PyTorch inference wrapper and integrated into pipelines for masked-codon prediction, variant scoring, and sequence embedding extraction.
+
 - NV-CodonFM-Encodon-80M-v1 <br>
 - NV-CodonFM-Encodon-600M-v1 <br>
 - NV-CodonFM-Encodon-1B-v1 <br>
+- CodonFM-Encodon-5B-v1 <br>
 - NV-CodonFM-Encodon-Cdwt-1B-v1 <br>
+- CodonFM-Encodon-5B-CDWT-v1 <br>
 - NV-CodonFM-Encodon-TE-80M-v1 <br>
 - NV-CodonFM-Encodon-TE-600M-v1 <br>
 - NV-CodonFM-Encodon-TE-1B-v1 <br>
+- NV-CodonFM-Encodon-TE-5B-v1 <br>
 - NV-CodonFM-Encodon-TE-Cdwt-1B-v1 <br>
+- NV-CodonFM-Encodon-TE-Cdwt-5B-v1 <br>
 
 
 ## Training, Testing, and Evaluation Datasets:
@@ -100,12 +117,13 @@ The integration of foundation and fine-tuned models into AI systems requires add
 
 **Link:** [RefSeq Data from NCBI](https://ftp.ncbi.nlm.nih.gov/genomes/refseq/)   <br>
 
-**Data Modality** <br>
-* Text (mRNA Sequencing data) <br>
+**Data Modality:** Text (mRNA coding sequences) <br>
 
-**Properties:** Coding sequences from the NCBI RefSeq database (release 2024-04) were used for training. A total of >130M non-viral protein-coding sequences from >22,000 species were included, comprising >2,000 eukaryotes. Sequences not divisible by three or containing ambiguous bases were removed. Taxonomy-level deduplication using MMSeqs eliminated redundant entries, and coding sequences from bacteria pathogenic to humans were excluded. The resulting dataset was partitioned into nine species groups: primates, archaea, bacteria, fungi, invertebrate, plant, protozoa, non-primate mammals, and non-mammal vertebrates. Sequences were clustered by similarity and then split into training and validation sets with stratification across groups to ensure balanced representation.
+**Training Data Size:** 1 Billion to 10 Trillion Tokens (estimated size bucket for the >130 million coding-sequence corpus using codon-level tokenization. <br>
 
-Encodon models use codon-level tokenization, processing input sequences of up to 2,046 codons. Each model was trained using a masked language modeling (MLM) objective, predicting masked codons from their context. The 80M, 600M, and standard 1B variants use random masking; the Cdwt 1B variant uses codon-frequency-weighted masking. The Encodon pretraining dataset was sorted based on sequence taxonomy to maintain species balance, and sequence subsets could be resampled dynamically. <br>
+**Properties:** Coding sequences from the NCBI RefSeq database (release 2024-04) were used for training. A total of >130M non-viral protein-coding sequences from >22,000 species were included, comprising >2,000 eukaryotes. Sequences not divisible by three or containing ambiguous bases were removed. Taxonomy-level deduplication using MMSeqs (Many-against-Many Sequence Search) eliminated redundant entries, and coding sequences from bacteria pathogenic to humans were excluded. The resulting dataset was partitioned into nine species groups: primates, archaea, bacteria, fungi, invertebrate, plant, protozoa, non-primate mammals, and non-mammal vertebrates. Sequences were clustered by similarity and then split into training and validation sets with stratification across groups to ensure balanced representation. These are biological nucleotide sequences represented as text and tokenized into codons, rather than natural-language prose.
+
+Encodon models use codon-level tokenization, processing input sequences of up to 2,046 codons. All variants are trained using a masked language modeling (MLM) objective to predict masked codons from their surrounding context. Standard variants use random masking, while Cdwt variants use codon-frequency-weighted masking during pretraining. The Encodon pretraining dataset was sorted based on sequence taxonomy to maintain species balance, and sequence subsets could be resampled dynamically. <br>
 
 **Non-Audio, Image, Text Training Data Size:**  NCBI RefSeq genomes FTP directory currently contains over 395,000 genomes totaling approximately 3.3 terabases (Tb)
 
@@ -116,30 +134,51 @@ Encodon models use codon-level tokenization, processing input sequences of up to
 * Not Applicable <br>
 
 
-### Evaluation Datasets:
+### Testing Dataset:
 
-| Link | Properties  |
-|------|--------------------------------------------------|
-| [ClinVar Variant Interpretation](https://www.ncbi.nlm.nih.gov/clinvar/) | This task involves classifying genetic variants from ClinVar, a publicly available database that aggregates information about the clinical significance of human genetic variants, into pathogenic or benign categories based on their coding sequence context|
-| [Denovo variant classification](https://www.nature.com/articles/s41588-022-01148-2) | This task uses variants from the Deciphering Developmental Disorders (DDD) and autism spectrum disorder (ASD) cohort study, which catalogs genetic mutations linked to rare pediatric and developmental diseases, to evaluate classification of pathogenic versus benign variants based on coding sequence context.|
-| [mRNA Translation Efficiency](https://www.biorxiv.org/content/10.1101/2024.08.11.607362v2.full.pdf) | This task predicts ribosome profiling signal intensity along coding sequences, evaluating how well models capture translation efficiency and codon-level regulation from sequence context.|
-| [Protein Abundance](https://www.biorxiv.org/content/10.1101/2023.09.09.556981v1.full.pdf) | This task predicts fluorescent protein expression levels (mRFP) from coding sequences, testing how accurately models capture codon-dependent effects on translation efficiency and protein abundance. |
+Not Applicable
 
 **Data Collection Method for all data Dataset:**
-* Human <br>
+* Not Applicable <br>
+
+**Labeling Method by Dataset:**
+* Not Applicable <br>
+
+### Evaluation Datasets:
+
+| Link | Task | Inputs | Labels |
+|------|------|--------|--------|
+| [ClinVar Variant Interpretation](https://www.ncbi.nlm.nih.gov/clinvar/) | This task involves classifying genetic variants from ClinVar, a publicly available database that aggregates information about the clinical significance of human genetic variants, into pathogenic or benign categories based on their coding sequence context. | Human coding-sequence context, reference / alternate alleles, and variant position. | Pathogenic / likely pathogenic versus benign / likely benign clinical classifications. |
+| [De novo variant classification](https://www.nature.com/articles/s41588-022-01148-2) | This task uses variants from the Deciphering Developmental Disorders (DDD) and autism spectrum disorder (ASD) cohort study, which catalogs genetic mutations linked to rare pediatric and developmental diseases, to evaluate classification of pathogenic versus benign variants based on coding sequence context. | Human coding-sequence context, reference / alternate alleles, and variant position. | Affected (ASD or developmental disorder) versus unaffected controls. |
+| [mRNA Translation Efficiency](https://www.biorxiv.org/content/10.1101/2024.08.11.607362v2.full.pdf) | This task predicts ribosome profiling signal intensity along coding sequences, evaluating how well models capture translation efficiency and codon-level regulation from sequence context. | Human mRNA coding sequences. | Continuous translation efficiency score, measuring ribosome occupancy relative to mRNA abundance. |
+| [Protein Abundance](https://www.biorxiv.org/content/10.1101/2023.09.09.556981v1.full.pdf) | This task predicts fluorescent protein expression levels (mRFP) from coding sequences, testing how accurately models capture codon-dependent effects on translation efficiency and protein abundance. | mRFP coding-sequence variants. | Continuous experimentally measured protein production in E. coli. |
+
+#### Evaluation Dataset Properties
+
+All evaluation data are biological nucleotide sequences (mRNA/DNA coding sequences written in the A/C/G/T alphabet and tokenized into codons) with associated labels or measurements. They contain no natural-language text, so linguistic characteristics are not applicable. All datasets are publicly available and contain no personally identifiable information.
+
+| Dataset | Data count | Train / validation / test ratio (%) | Modality | Nature of content | Linguistic characteristics |
+|---|---|---|---|---|---|
+| [ClinVar missense / AlphaMissense](https://doi.org/10.1126/science.adg7492) | 82,849 variants | Zero-shot | Text (human coding sequences, GRCh38/hg38) | Single-nucleotide missense variants in full transcript coding-sequence context, labeled pathogenic/likely pathogenic versus benign/likely benign. | N/A |
+| [ClinVar synonymous](https://www.ncbi.nlm.nih.gov/clinvar/) | 129,384 variants | Zero-shot | Text (human coding sequences, GRCh38/hg38) | Synonymous SNVs in CDS context with clinical pathogenicity labels, restricted to autosomes and ClinVar review status “practice guideline”, “reviewed by expert panel”, or “criteria provided, multiple submitters, no conflicts”. | N/A |
+| [De novo variant classification (DDD / ASD)](https://doi.org/10.1038/s41588-022-01148-2) | 35,339 de novo missense variant records | Zero-shot | Text (human coding sequences, hg19) | De novo missense variants from DDD/ASD and unaffected controls, placed in full CDS context and labeled by the carrier’s phenotype. | N/A |
+| [mRNA Translation Efficiency / RiboNN](https://doi.org/10.1038/s41587-025-02712-x) | 11,153 human mRNA transcripts | ≈90 / 0 / 10 per fold (10-fold cross-validation) | Text (human mRNA coding sequences) | Coding sequences paired with a continuous translation efficiency score, measuring ribosome occupancy relative to mRNA abundance across human cell lines. | N/A |
+| [Protein Abundance (mRFP)](https://doi.org/10.1101/gr.278870.123) | 1,459 coding-sequence variant records | 70 / 15 / 15 | Text (mRFP coding sequences) | Synonymous mRFP coding-sequence variants paired with experimentally measured protein expression in E. coli. | N/A |
+| [mRNA Stability](https://doi.org/10.1101/gr.278870.123) | 65,356 sequence records | 70 / 15 / 15 | Text (mRNA sequences) | mRNA sequences paired with a continuous experimentally measured stability/degradation value. | N/A |
+
+**Data Collection Method for all data Dataset:**
+* Manually-Collected <br>
 
 **Labeling Method by Dataset:**
 * Not Applicable <br>
 
 # Inference:
-**Acceleration Engine:** None <br>
-**Test Hardware:** A100 <br>
+**Acceleration Engine:** PyTorch <br>
+**Test Hardware:** NVIDIA Ampere A100 <br>
 
 ## Ethical Considerations:
-NVIDIA believes Trustworthy AI is a shared responsibility and we have established policies and practices to enable development for a wide array of AI applications.  When downloaded or used in accordance with our terms of service, developers should work with their internal model team to ensure this model meets requirements for the relevant industry and use case and addresses unforeseen product misuse. <br>
+NVIDIA believes Trustworthy AI is a shared responsibility and we have established policies and practices to enable development for a wide array of AI applications. Developers should work with their internal model team to ensure this model meets requirements for the relevant industry and use case and addresses unforeseen product misuse.
 
-For more detailed information on ethical considerations for this model, please see the Model Card++ Bias, Explainability, Safety & Security, and Privacy Subcards.
+For more detailed information on ethical considerations for this model, please see the [Model Card++ Bias, Explainability, Safety & Security, and Privacy Subcards](https://catalog.ngc.nvidia.com/orgs/nvidia/clara/models/nv_codonfm_encodon/-/model-card/bias).
 
-Users are responsible for ensuring the physical properties of model-generated molecules are appropriately evaluated and comply with applicable safety regulations and ethical standards. <br>
-
-Please report model quality, risk, security vulnerabilities or NVIDIA AI Concerns [here](https://www.nvidia.com/en-us/support/submit-security-vulnerability/).  <br>
+Please report model quality, risk, security vulnerabilities or NVIDIA AI Concerns [here](https://www.nvidia.com/en-us/support/submit-security-vulnerability/).
