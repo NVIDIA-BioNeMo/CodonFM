@@ -15,7 +15,7 @@
 
 ## How to run
 
-The `download_cds.ipynb` is the main entrypoint. It provides details regarding how to obtain the data and provides functionality to process the metadata and downloaded data.
+The `download_cds_clean.ipynb` is the main entrypoint. It provides details regarding how to obtain the data and provides functionality to process the metadata and downloaded data.
 Subsequently you have to run the ncbi_memmap_dataset_batched.py preprocessing steps to generate the memmaps for training.
 
-To optionally create the cluster idxs for the train/val/test splits run through the allseq_clustering_for_splits.ipynb notebook
+To create the cluster idxs for the train/val/test splits run through the allseq_clustering_for_splits.ipynb notebook
