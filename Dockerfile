@@ -57,8 +57,16 @@ RUN if [ -z "$USERNAME" ] || [ -z "$USER_UID" ] || [ -z "$USER_GID" ]; then \
         exit 1; \
     fi
 
-RUN groupadd --gid "$USER_GID" "$USERNAME" \
-    && useradd -l --uid "$USER_UID" --gid "$USER_GID" -m "$USERNAME" \
+RUN existing_user="$(getent passwd "$USER_UID" | cut -d: -f1)" \
+    && if [ -n "$existing_user" ] && [ "$existing_user" != "$USERNAME" ] && [ "$USER_UID" != "0" ]; then \
+        userdel -r "$existing_user"; \
+    fi \
+    && if ! getent group "$USER_GID" >/dev/null; then \
+        groupadd --gid "$USER_GID" "$USERNAME"; \
+    fi \
+    && if ! id -u "$USERNAME" >/dev/null 2>&1; then \
+        useradd -l --uid "$USER_UID" --gid "$USER_GID" -m "$USERNAME"; \
+    fi \
     && chown -R "$USER_UID:$USER_GID" /workspace
 
 # Switch to the non-root user
