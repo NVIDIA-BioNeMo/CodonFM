@@ -90,26 +90,33 @@ cd CodonFM
 ```
 ### 2. Docker Setup
 
-The fastest way to get up and running with CodonFM is through the Docker setup below. This is an interactive development environment, you can build and launch a container that mounts your local repository. This allows you to edit code locally and run it inside the container.
+The fastest way to get up and running with CodonFM is through the Docker setup below. This is an interactive development environment: you can build and launch a container that mounts your local repository so you can edit code locally and run it inside the container.
 
-To build and launch the development container, simply run the following from the root folder:
+First, create writable host directories for data and checkpoints, then build and launch the container with both `--data-dir` and `--checkpoints-dir`:
 
 ```bash
-bash run_dev.sh
+mkdir -p "$HOME/codonfm-data/checkpoints"
+bash run_dev.sh \
+  --data-dir "$HOME/codonfm-data" \
+  --checkpoints-dir "$HOME/codonfm-data/checkpoints"
 ```
 
 This script will:
-1.  Build the development Docker image using the `development` target in the `Dockerfile`.
-2.  Pass your user and group IDs to the container to avoid permission issues with mounted files.
-3.  Stop and remove any existing container with the same name.
-4.  Launch a new container with your local code mounted at `/workspace`, GPU access, isolated networking, a published Jupyter port, and the configured data directories.
-
-You can also customize the data and checkpoint directory paths by passing arguments:
-```bash
-bash run_dev.sh --data-dir /path/to/your/data --checkpoints-dir /path/to/your/checkpoints
-```
+1. Build the development Docker image using the `development` target in the `Dockerfile`.
+2. Pass your user and group IDs to the container to avoid permission issues with mounted files.
+3. Stop and remove any existing container with the same name.
+4. Launch a new container with your local code mounted at `/workspace`, GPU access, isolated networking, a published Jupyter port, and the configured host directories mounted at `/data` and `/data/checkpoints`.
 
 You will be dropped into a `bash` shell inside the container as a non-root user.
+
+> **Note on mount permissions:** Because the container runs as your non-root host user (`UID:GID`), both host directories must already exist and be owned by your user before running `run_dev.sh` (otherwise Docker creates missing bind-mount paths as `root:root`, causing `PermissionError` when writing to `/data` or `/data/checkpoints`). Pass both `--data-dir` and `--checkpoints-dir` when overriding the default path, as `--checkpoints-dir` defaults to `/data/codonfm/checkpoints` independently.
+>
+> To use the default `/data/codonfm` paths with plain `bash run_dev.sh`, pre-create and own them on the host first:
+> ```bash
+> sudo mkdir -p /data/codonfm/checkpoints
+> sudo chown -R "$(id -u):$(id -g)" /data/codonfm
+> bash run_dev.sh
+> ```
 
 #### Evaluation Notebooks 📓
 
@@ -135,7 +142,7 @@ The data curation tools live under `data_scripts/data_curation/`.
 
 - Main entrypoint: open and run `data_scripts/data_curation/download_cds_clean.ipynb`. It documents how to obtain coding sequences (CDS), process metadata, and produce curated outputs.
 - Filtering resources: `data_scripts/data_curation/taxids_to_remove_bac.json` lists bacterial taxids to exclude during curation.
-- Recommended environment: use the provided dev container (`bash run_dev.sh`), then open the notebook in Jupyter/VS Code and execute the cells.
+- Recommended environment: use the provided dev container (see [Docker Setup](#2-docker-setup)), then open the notebook in Jupyter/VS Code and execute the cells.
 
 Outputs from the notebook (cleaned CDS files and metadata tables) can be transformed into training-ready memory-mapped data with `data_scripts/ncbi_memmap_dataset_batched.py`. The resulting files can then be consumed by `CodonMemmapDataset`.
 
