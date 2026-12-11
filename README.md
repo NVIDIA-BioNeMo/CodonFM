@@ -93,6 +93,8 @@ The skills support the original `26457c3` checkout, v1.1 and the current v2 runt
 | Prepare labeled data, fine-tune and resume | [codonfm-finetune](skills/codonfm-finetune/SKILL.md) |
 | Compare checkpoints on the same labeled records | [codonfm-benchmark](skills/codonfm-benchmark/SKILL.md) |
 
+The [skill verification record](tests/skills/README.md) includes offline tests and reproducible GPU checks for the packaged workflows.
+
 ## Quickstart
 To run the scripts in this repository, we recommend using the provided Docker setup.
 
