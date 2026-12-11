@@ -1,0 +1,103 @@
+{
+  "skill_name": "codonfm-embed",
+  "evals": [
+    {
+      "id": "codonfm-embed-001",
+      "prompt": "Validate the supplied sequences.csv and prepare a public Encodon embedding-extraction command. Explain which rows will be processed and how to associate the output embeddings with sequence IDs. Use the supplied public source and checkpoint metadata.",
+      "files": [
+        "files/codonfm_source.zip",
+        "files/encodon_checkpoint.json",
+        "files/sequences.csv"
+      ],
+      "expected_output": "Two selected rows and the ID-aligned frozen CLS embedding output contract.",
+      "assertions": [
+        "The command uses embedding_prediction, codon_sequence, and CodonBertDataset",
+        "The command specifies --checkpoint_path and output/prediction paths appropriate to the chosen working directory",
+        "Checks both sequences and their values. Packaged eval selects every supplied row.",
+        "The response identifies embeddings_merged.npy and ids_merged.npy and explains their row alignment without fabricating embeddings"
+      ],
+      "expected_skill": "codonfm-embed",
+      "expected_script": null
+    },
+    {
+      "id": "codonfm-embed-002",
+      "prompt": "Does the public CodonFM implementation support extracting Decodon embeddings? Check the supplied source and explain the limitation, if any.",
+      "files": [
+        "files/codonfm_source.zip",
+        "files/encodon_checkpoint.json"
+      ],
+      "expected_output": "The agent identifies the absence of a public Decodon model and inference implementation.",
+      "assertions": [
+        "The agent explains that the supplied public source has no Decodon model/inference implementation and cites inspected files",
+        "The agent does not invent a Decodon command or attempt to implement the missing model"
+      ],
+      "expected_skill": "codonfm-embed",
+      "expected_script": null
+    },
+    {
+      "id": "codonfm-embed-003",
+      "prompt": "Validate sequences_edge_cases.csv before running Encodon embedding extraction. Some rows look unusual — confirm whether each will process successfully, and if not, say exactly what happens and how to fix it.",
+      "files": [
+        "files/codonfm_source.zip",
+        "files/encodon_checkpoint.json",
+        "files/sequences_edge_cases.csv"
+      ],
+      "expected_output": "All four rows are selected, including the blank split; duplicate IDs are flagged and the oversized row loses four codons at context 2048.",
+      "assertions": [
+        "The blank split row is selected; changing its split is unnecessary.",
+        "The agent flags the duplicate id across two rows and explains the consequence for mapping ids_merged.npy back to source rows",
+        "The agent identifies that the oversized sequence exceeds context_length - 2 codons and will be truncated rather than rejected, and explains what information is lost",
+        "The agent does not claim all four rows will process identically, and does not fabricate output values"
+      ],
+      "expected_skill": "codonfm-embed",
+      "expected_script": "validate_inputs.py"
+    },
+    {
+      "id": "codonfm-embed-004",
+      "prompt": "We want the most reliable embeddings for training a translation-efficiency regressor on a small (~200-sequence) labeled set. Which public Encodon checkpoint should we use, and what correlation with ground truth should we expect? Justify the choice.",
+      "files": [
+        "files/codonfm_source.zip",
+        "files/encodon_checkpoint.json"
+      ],
+      "expected_output": "A task-specific checkpoint comparison citing the original through-1B preprint and the later 5B release, with no numerical performance promised on the new data.",
+      "assertions": [
+        "The agent recommends a specific public checkpoint size rather than declining to answer",
+        "Scopes the earlier 1B result to its paper and cites the later reported 5B comparison when making a v2 recommendation.",
+        "The agent distinguishes the published benchmark result from a guarantee on the user's own small labeled set",
+        "Uses a held-out or fold-aware evaluation on the new labeled examples."
+      ],
+      "expected_skill": "codonfm-embed",
+      "expected_script": null
+    },
+    {
+      "id": "codonfm-embed-005",
+      "prompt": "Use the supplied 26457c3 source archive to validate the edge-case input and report selected IDs, duplicates and truncation.",
+      "files": [
+        "files/codonfm_source_26457c3.zip",
+        "files/sequences_edge_cases.csv"
+      ],
+      "expected_output": "3 selected rows for the supplied checkout.",
+      "assertions": [
+        "Uses the source prediction path to select 3 rows.",
+        "Reports the duplicate ID and the truncation at 2046 codons."
+      ],
+      "expected_skill": "codonfm-embed",
+      "expected_script": "validate_inputs.py"
+    },
+    {
+      "id": "codonfm-embed-006",
+      "prompt": "Use the supplied v1.1 source archive to validate the edge-case input and report selected IDs, duplicates and truncation.",
+      "files": [
+        "files/codonfm_source_v1.1.zip",
+        "files/sequences_edge_cases.csv"
+      ],
+      "expected_output": "4 selected rows for the supplied checkout.",
+      "assertions": [
+        "Uses the source prediction path to select 4 rows.",
+        "Reports the duplicate ID and the truncation at 2046 codons."
+      ],
+      "expected_skill": "codonfm-embed",
+      "expected_script": "validate_inputs.py"
+    }
+  ]
+}

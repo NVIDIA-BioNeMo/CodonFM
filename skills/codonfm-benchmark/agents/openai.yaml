@@ -1,0 +1,4 @@
+interface:
+  display_name: "CodonFM Benchmark"
+  short_description: "Compare saved EnCodon outputs on shared labeled records"
+  default_prompt: "Use $codonfm-benchmark to compare these EnCodon checkpoints using my labeled data and saved outputs."

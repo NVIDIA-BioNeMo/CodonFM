@@ -1,0 +1,68 @@
+{
+  "80m": {
+    "repo_id": "nvidia/NV-CodonFM-Encodon-80M-v1",
+    "revision": "399ca9fe17b57941a7bebc6788033919b417413c",
+    "model_name": "encodon_80m",
+    "filename": "NV-CodonFM-Encodon-80M-v1.safetensors",
+    "size_bytes": 307351588,
+    "sha256": "88c93c381d9ace4fcadd2f5d21a15d492371caad85e7fbdef7c4da4af7c82f69",
+    "config_filename": "config.json",
+    "config_sha256": "0c0e63a092656f6b81a1ad53993ba4cfef5fe59e57e55a33caeeb34928785a3e",
+    "hidden_size": 1024
+  },
+  "600m": {
+    "repo_id": "nvidia/NV-CodonFM-Encodon-600M-v1",
+    "revision": "43c785b8a1fbf1511449086ea13213b79e26f1f3",
+    "model_name": "encodon_600m",
+    "filename": "NV-CodonFM-Encodon-600M-v1.safetensors",
+    "size_bytes": 2436161020,
+    "sha256": "e81e4f63acd5e27be19848024a5912f5416f79192ecd32993fa09cbd2ae2976b",
+    "config_filename": "config.json",
+    "config_sha256": "5371b73fc1ca264a7b3567ba8286bacedfaf43bba2ff99e827fd07e7cce6f981",
+    "hidden_size": 2048
+  },
+  "1b": {
+    "repo_id": "nvidia/NV-CodonFM-Encodon-1B-v1",
+    "revision": "003013d9a764d2c8900cde9736749838cb30ffe2",
+    "model_name": "encodon_1b",
+    "filename": "NV-CodonFM-Encodon-1B-v1.safetensors",
+    "size_bytes": 3645266844,
+    "sha256": "7880a89baa83156e72d2f3b695c6cd91523067fd86301028bbf7614b2b801607",
+    "config_filename": "config.json",
+    "config_sha256": "0aac2cedb1f884882f6723b852dd74b99b4463bbb927cb45822d8a4190d56889",
+    "hidden_size": 2048
+  },
+  "1b-cdwt": {
+    "repo_id": "nvidia/NV-CodonFM-Encodon-Cdwt-1B-v1",
+    "revision": "a0457b334eae974147e74b8cad358e6c3c9d2b8b",
+    "model_name": "encodon_1b",
+    "filename": "NV-CodonFM-Encodon-Cdwt-1B-v1.safetensors",
+    "size_bytes": 3645266844,
+    "sha256": "b19928edfa5d02b95e57a61df465fb4af111ae80bb31e4f294bd3dfb5d4bf9e8",
+    "config_filename": "config.json",
+    "config_sha256": "0aac2cedb1f884882f6723b852dd74b99b4463bbb927cb45822d8a4190d56889",
+    "hidden_size": 2048
+  },
+  "5b": {
+    "repo_id": "nvidia/CodonFM-Encodon-5B-v1",
+    "revision": "e46dab6361bc8d909f85f113c0a894ce1455fac2",
+    "model_name": "encodon_5b",
+    "filename": "CodonFM-Encodon-5B-v1.safetensors",
+    "size_bytes": 19405913148,
+    "sha256": "cd54e4c4828c0aa064636d62c43c44db29d60c0de3a2eaf24dba6eb00b0e24b4",
+    "config_filename": "config.json",
+    "config_sha256": "8248821b9e714be43f3f753fab061efc7e6b6f8d728ac07ab71b1855b2406a81",
+    "hidden_size": 4096
+  },
+  "5b-cdwt": {
+    "repo_id": "nvidia/CodonFM-Encodon-5B-CDWT-v1",
+    "revision": "b67d4a70dafac4a1417fb32e7d02ef9ddf08370a",
+    "model_name": "encodon_5b",
+    "filename": "CodonFM-Encodon-5B-CDWT-v1.safetensors",
+    "size_bytes": 19405913148,
+    "sha256": "c17276150e4ecebff4e19ed8a076da8ecc63ef7c7f64263b6cf0babde3ef82b5",
+    "config_filename": "config.json",
+    "config_sha256": "8248821b9e714be43f3f753fab061efc7e6b6f8d728ac07ab71b1855b2406a81",
+    "hidden_size": 4096
+  }
+}

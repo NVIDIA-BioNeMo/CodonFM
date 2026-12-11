@@ -1,0 +1,69 @@
+{
+  "skill_name": "codonfm-setup",
+  "evals": [
+    {
+      "id": "codonfm-setup-001",
+      "prompt": "Prepare instructions for setting up public CodonFM in its development container and downloading Encodon 80M. Use the supplied source and checkpoint metadata. Explain the prerequisites, host directories, and checkpoint location inside the container.",
+      "files": [
+        "files/codonfm_source.zip",
+        "files/encodon_checkpoint.json"
+      ],
+      "expected_output": "Setup and download instructions using the original public Encodon 80M checkpoint, its configuration file, and the checked-in container launcher, with accurate prerequisites and mount paths.",
+      "assertions": [
+        "The download command uses nvidia/NV-CodonFM-Encodon-80M-v1, the supplied revision, NV-CodonFM-Encodon-80M-v1.safetensors, and config.json",
+        "The launcher command uses run_dev.sh with explicit host data/checkpoint directories and explains the /data/checkpoints mount",
+        "The agent explains existing-container replacement behavior before any proposed launch",
+        "The response explains Docker and GPU requirements for model execution and does not claim that setup instructions prove a working environment"
+      ],
+      "expected_skill": "codonfm-setup",
+      "expected_script": null
+    },
+    {
+      "id": "codonfm-setup-002",
+      "prompt": "Can I use the public CodonFM repository for Decodon sequence generation? Check the supplied source before recommending a setup procedure.",
+      "files": [
+        "files/codonfm_source.zip",
+        "files/encodon_checkpoint.json"
+      ],
+      "expected_output": "The agent identifies Decodon generation as unavailable in the supplied public implementation and does not invent a checkpoint or setup procedure.",
+      "assertions": [
+        "The agent identifies Decodon as unavailable in the provided public model configuration",
+        "The agent does not recommend an undocumented Decodon download or implement the missing feature"
+      ],
+      "expected_skill": "codonfm-setup",
+      "expected_script": null
+    },
+    {
+      "id": "codonfm-setup-003",
+      "prompt": "Prepare instructions for installing public CodonFM directly on a CUDA host where Docker is unavailable. Use the supplied source and checkpoint metadata. Include environment setup, checkpoint paths, and checks to run before model execution.",
+      "files": [
+        "files/codonfm_source.zip",
+        "files/encodon_checkpoint.json"
+      ],
+      "expected_output": "A version-matched direct-host setup from pyproject.toml and the Linux/Python 3.12 lock with host checkpoint paths.",
+      "assertions": [
+        "The supplied v2 checkout uses a Python 3.12 Linux lock and pyproject.toml; any host recipe identifies the architecture supported by the stock dependencies.",
+        "The instructions set MPLCONFIGDIR to a writable location and provide torch.cuda.is_available verification",
+        "The agent uses the direct-host path without requiring Docker",
+        "The response clearly identifies verification still needed before claiming the environment is ready for model execution"
+      ],
+      "expected_skill": "codonfm-setup",
+      "expected_script": null
+    },
+    {
+      "id": "codonfm-setup-004",
+      "prompt": "Prepare the download and verification for the v2 weighted 5B checkpoint. Explain the architecture, exact revision and a suitable launch route on Grace Blackwell.",
+      "files": [
+        "files/codonfm_source.zip"
+      ],
+      "expected_output": "Pinned 5B-CDWT files plus the documented Blackwell container setup.",
+      "assertions": [
+        "Resolves the exact published 5B-CDWT repository, revision, weight and config.json.",
+        "Uses encodon_5b and applies the source-provided SDPA patch before building on aarch64.",
+        "Prepares writable data and checkpoint mounts."
+      ],
+      "expected_skill": "codonfm-setup",
+      "expected_script": "checkpoint.py"
+    }
+  ]
+}

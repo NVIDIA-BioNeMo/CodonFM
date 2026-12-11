@@ -16,11 +16,23 @@
 import torch
 import pytest
 from unittest.mock import patch
+from src.models.components import mha
 from src.models.components.mha import MultiHeadAttention
 
 @pytest.fixture
 def mha_module():
     return MultiHeadAttention(embed_dim=128, num_heads=8, dropout=0.1)
+
+@pytest.fixture
+def attention_call():
+    if hasattr(mha, "scaled_dot_product_attention"):
+        with patch.object(mha, "scaled_dot_product_attention", wraps=mha.scaled_dot_product_attention) as call:
+            yield call
+    else:
+        # The stock xFormers kernel needs CUDA. Its callers can still be inspected on CPU.
+        with patch.object(mha.xops, "memory_efficient_attention", side_effect=lambda query, **kwargs: query) as call:
+            yield call
+
 
 class TestMultiHeadAttention:
     def test_init(self, mha_module):
@@ -29,32 +41,24 @@ class TestMultiHeadAttention:
         assert isinstance(mha_module.query, torch.nn.Linear)
         assert mha_module.rotary_emb.inv_freq.shape == (8,) # 128 / 8 / 2 = 8
 
-    @patch('xformers.ops.memory_efficient_attention')
-    def test_forward_pass_shape(self, mock_xformers_attn, mha_module):
-        batch_size = 2
-        seq_len = 16 # Must be divisible by 8
-        embed_dim = 128
-
+    def test_forward_pass_shape(self, attention_call, mha_module):
+        batch_size, seq_len, embed_dim = 2, 16, 128
+        heads = mha_module.num_heads
         x = torch.randn(batch_size, seq_len, embed_dim)
-        # a simple padding mask
         attention_mask = torch.ones(batch_size, 1, 1, seq_len, dtype=torch.bool)
 
-        # We need mock_xformers_attn to return something with the right shape
-        # The output of xformers is (b, q, h, d)
-        mock_output = torch.randn(batch_size, seq_len, mha_module.num_heads, embed_dim // mha_module.num_heads)
-        mock_xformers_attn.return_value = mock_output
-
-        output = mha_module(x, attention_mask)
-
-        assert output.shape == (batch_size, seq_len, embed_dim)
-
-        # Check that xformers was called with correct shapes
-        mock_xformers_attn.assert_called_once()
-        call_args = mock_xformers_attn.call_args[1]
-        assert call_args['query'].shape == (batch_size, seq_len, mha_module.num_heads, embed_dim // mha_module.num_heads)
-        assert call_args['key'].shape == (batch_size, seq_len, mha_module.num_heads, embed_dim // mha_module.num_heads)
-        assert call_args['value'].shape == (batch_size, seq_len, mha_module.num_heads, embed_dim // mha_module.num_heads)
-        assert call_args['attn_bias'].shape == (batch_size, mha_module.num_heads, seq_len, seq_len)
+        assert mha_module(x, attention_mask).shape == x.shape
+        attention_call.assert_called_once()
+        args, kwargs = attention_call.call_args
+        if hasattr(mha, "scaled_dot_product_attention"):
+            qkv = args
+            expected_shape = (batch_size, heads, seq_len, embed_dim // heads)
+            assert kwargs["attn_mask"].shape == attention_mask.shape
+        else:
+            qkv = [kwargs[name] for name in ("query", "key", "value")]
+            expected_shape = (batch_size, seq_len, heads, embed_dim // heads)
+            assert kwargs["attn_bias"].shape == (batch_size, heads, seq_len, seq_len)
+        assert len(qkv) == 3 and all(t.shape == expected_shape for t in qkv)
 
     def test_assertion_errors(self, mha_module):
         # embed_dim not divisible by num_heads
@@ -64,11 +68,17 @@ class TestMultiHeadAttention:
         # attention_mask shape
         x = torch.randn(2, 16, 128)
         attention_mask = torch.ones(2, 1, 1, 15) # not divisible by 8
-        with pytest.raises(AssertionError, match="must be divisible by 8"):
-            mha_module(x, attention_mask)
+        if hasattr(mha, "scaled_dot_product_attention"):
+            with pytest.raises(RuntimeError, match="size"):
+                mha_module(x, attention_mask)
+            # SDPA accepts a matching input and mask with an unaligned sequence length.
+            assert mha_module(x[:, :15], attention_mask).shape == (2, 15, 128)
+        else:
+            with pytest.raises(AssertionError, match="must be divisible by 8"):
+                mha_module(x, attention_mask)
 
     @patch('src.models.components.mha.apply_rotary_pos_emb')
-    def test_rotary_embedding_application(self, mock_apply_rope, mha_module):
+    def test_rotary_embedding_application(self, mock_apply_rope, attention_call, mha_module):
         batch_size = 2
         seq_len = 16
         embed_dim = 128
@@ -78,9 +88,8 @@ class TestMultiHeadAttention:
         # The mock should return the tensor passed to it to not break the chain
         mock_apply_rope.side_effect = lambda t, cos, sin: t
 
-        with patch('xformers.ops.memory_efficient_attention') as mock_xformers_attn:
-            mock_xformers_attn.return_value = torch.randn(batch_size, seq_len, mha_module.num_heads, embed_dim // mha_module.num_heads)
-            mha_module(x, attention_mask)
+        mha_module(x, attention_mask)
+        attention_call.assert_called_once()
 
         # Check that apply_rotary_pos_emb was called twice (for q and k)
         assert mock_apply_rope.call_count == 2

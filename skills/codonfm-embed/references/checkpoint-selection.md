@@ -1,0 +1,7 @@
+# Checkpoint selection for measured properties
+
+Public releases through v1.1 list 80M, 600M, 1B and 1B-CDWT. CodonFM v2 adds standard 5B and 5B-CDWT, both using `encodon_5b`. For a quick smoke run use the original 80M checkpoint. For comparison with the original study use its 1B pair. For a supplied checkpoint preserve the requested weight revision. [Checkpoint collection](https://huggingface.co/collections/nvidia/codonfm)
+
+For v2 expression or translation-efficiency benchmarks, standard 5B is a reasonable first candidate where compute permits. Compare with the earlier random-mask 1B on the same labels and folds. Figure 6 in NVIDIA's December 2026 release reports Spearman correlation for both downstream properties. Figure 4 reports AUROC for matched ClinVar synonymous variants, where the 5B-CDWT checkpoint leads. The observed results depend on the dataset. [NVIDIA 5B release](https://developer.nvidia.com/blog/boost-protein-expression-and-predict-variant-effects-with-codonfm-5b/)
+
+The 2025 preprint evaluates up to 1B. Its Figure 5 fits random forests on frozen embeddings and reports mean 10-fold R² for translation efficiency and Spearman correlation for mRFP expression. Random-mask 1B was strongest on those downstream tasks. For a new labeled set, keep the measured values, preserve biological groups across folds and report the metric and variation actually measured. The label count alone cannot predict a correlation. [Preprint, Figure 5](https://research.nvidia.com/labs/dbr/assets/data/manuscripts/nv-codonfm-preprint.pdf#page=11)

@@ -1,0 +1,327 @@
+{
+  "date_utc": "2026-12-11",
+  "kind": "Local functional verification",
+  "environment": {
+    "system": "aarch64",
+    "gpu": "NVIDIA GB300",
+    "python": "3.12.3",
+    "pytorch": "2.14.0a0+b2c75dd062.nv26.09",
+    "cuda": "13.4",
+    "non_root": true,
+    "writable_mounts": [
+      "/data",
+      "/data/checkpoints"
+    ],
+    "runtime": "f8e4c9984735f128d2f8a4a1a5519aec8e1896d6",
+    "patch_sha256": "8fb0141c004fe5c28887d5df164177215811217b7b24f03e9c390cee162ea581",
+    "docker_image_id": "sha256:01b3787eb1c4770702889e3363205f146004457c3ac692fc7be38289c17fc0a6",
+    "upstream_launcher_checks": [
+      "writable data and checkpoint mounts",
+      "CUDA device visible",
+      "codon-fm --help"
+    ]
+  },
+  "tested_skill_commit": "03eeeec0e8fb09d71ece5f0df63a273bf8ca72f5",
+  "test_suite_commit": "69d7763cedea8749b8ea5357edf741676e40477e",
+  "toolkit_commit": "8526a94afe856ca9b8e1de9fdd250006822f8f5d",
+  "plugin_candidate_commit": "676f6f1b44f49df09b9e97f5f039a2983a513e54",
+  "installed_codonfm_files": {
+    "aggregate": {
+      "files": 48,
+      "sha256": "50495bc3cb9f5ca57d449f7d67afa1eecfd985ed37f428e077c6704eb87911db"
+    },
+    "unsigned_plugin_candidate": {
+      "files": 61,
+      "sha256": "49b0709f6b7fd53e88338e39502149388844d3371a4e8be40fe0b0ac2085e05d"
+    }
+  },
+  "unsigned_plugin_archive_sha256": "f319201a174b8972bb85e3f5095347af2a71036820886c4f1f6947ebe4867412",
+  "local_x86_64": {
+    "passed": 271,
+    "skipped": 3,
+    "suite": "tests and skills/codonfm-embed/tests using uv.lock"
+  },
+  "local_gb300": {
+    "passed": 272,
+    "skipped": 2,
+    "suite": "tests and skills/codonfm-embed/tests on the official Blackwell patch"
+  },
+  "distributed_sampler": {
+    "runner": "torchrun",
+    "backend": "gloo",
+    "world_size": 2,
+    "cases_passing_on_both_ranks": [
+      "multiple_of_batch",
+      "not_multiple_of_batch"
+    ]
+  },
+  "distribution_checks": {
+    "toolkit_tests_passed": 15,
+    "candidate_repo_tests_passed": 22,
+    "contracts_passed_per_distribution": 11,
+    "unsigned_plugin_files_verified": 645,
+    "original_data_metadata_and_helper_files_byte_verified": 12
+  },
+  "unmodified_upstream_test_baseline_on_blackwell": {
+    "passed": 213,
+    "skipped": 2,
+    "failed": 3,
+    "errors": 37,
+    "cause": "Upstream tests patch xFormers after the Blackwell patch removes it, and expect the xFormers-specific exception on a misaligned mask."
+  },
+  "prediction_selection": {
+    "26457c3": [
+      "row_normal",
+      "row_normal",
+      "row_oversized"
+    ],
+    "v1.1": [
+      "row_normal",
+      "row_blank_split",
+      "row_normal",
+      "row_oversized"
+    ],
+    "f8e4c99": [
+      "row_normal",
+      "row_blank_split",
+      "row_normal",
+      "row_oversized"
+    ]
+  },
+  "smoke_context_length": 64,
+  "models": [
+    {
+      "key": "80m",
+      "checkpoint": "nvidia/NV-CodonFM-Encodon-80M-v1",
+      "revision": "399ca9fe17b57941a7bebc6788033919b417413c",
+      "shape": [
+        4,
+        1024
+      ],
+      "embedding_ids": [
+        "row_normal",
+        "row_blank_split",
+        "row_normal",
+        "row_oversized"
+      ],
+      "scored_ids": [
+        "variant_00",
+        "variant_01"
+      ],
+      "llr": [
+        0.1986351,
+        1.6062412
+      ],
+      "weights_sha256": "88c93c381d9ace4fcadd2f5d21a15d492371caad85e7fbdef7c4da4af7c82f69",
+      "config_sha256": "0c0e63a092656f6b81a1ad53993ba4cfef5fe59e57e55a33caeeb34928785a3e"
+    },
+    {
+      "key": "600m",
+      "checkpoint": "nvidia/NV-CodonFM-Encodon-600M-v1",
+      "revision": "43c785b8a1fbf1511449086ea13213b79e26f1f3",
+      "shape": [
+        4,
+        2048
+      ],
+      "embedding_ids": [
+        "row_normal",
+        "row_blank_split",
+        "row_normal",
+        "row_oversized"
+      ],
+      "scored_ids": [
+        "variant_00",
+        "variant_01"
+      ],
+      "llr": [
+        0.54746246,
+        0.6393156
+      ],
+      "weights_sha256": "e81e4f63acd5e27be19848024a5912f5416f79192ecd32993fa09cbd2ae2976b",
+      "config_sha256": "5371b73fc1ca264a7b3567ba8286bacedfaf43bba2ff99e827fd07e7cce6f981"
+    },
+    {
+      "key": "1b",
+      "checkpoint": "nvidia/NV-CodonFM-Encodon-1B-v1",
+      "revision": "003013d9a764d2c8900cde9736749838cb30ffe2",
+      "shape": [
+        4,
+        2048
+      ],
+      "embedding_ids": [
+        "row_normal",
+        "row_blank_split",
+        "row_normal",
+        "row_oversized"
+      ],
+      "scored_ids": [
+        "variant_00",
+        "variant_01"
+      ],
+      "llr": [
+        0.62109566,
+        0.2521429
+      ],
+      "weights_sha256": "7880a89baa83156e72d2f3b695c6cd91523067fd86301028bbf7614b2b801607",
+      "config_sha256": "0aac2cedb1f884882f6723b852dd74b99b4463bbb927cb45822d8a4190d56889"
+    },
+    {
+      "key": "1b-cdwt",
+      "checkpoint": "nvidia/NV-CodonFM-Encodon-Cdwt-1B-v1",
+      "revision": "a0457b334eae974147e74b8cad358e6c3c9d2b8b",
+      "shape": [
+        4,
+        2048
+      ],
+      "embedding_ids": [
+        "row_normal",
+        "row_blank_split",
+        "row_normal",
+        "row_oversized"
+      ],
+      "scored_ids": [
+        "variant_00",
+        "variant_01"
+      ],
+      "llr": [
+        1.4563074,
+        0.09291506
+      ],
+      "weights_sha256": "b19928edfa5d02b95e57a61df465fb4af111ae80bb31e4f294bd3dfb5d4bf9e8",
+      "config_sha256": "0aac2cedb1f884882f6723b852dd74b99b4463bbb927cb45822d8a4190d56889"
+    },
+    {
+      "key": "5b",
+      "checkpoint": "nvidia/CodonFM-Encodon-5B-v1",
+      "revision": "e46dab6361bc8d909f85f113c0a894ce1455fac2",
+      "shape": [
+        4,
+        4096
+      ],
+      "embedding_ids": [
+        "row_normal",
+        "row_blank_split",
+        "row_normal",
+        "row_oversized"
+      ],
+      "scored_ids": [
+        "variant_00",
+        "variant_01"
+      ],
+      "llr": [
+        0.4326899,
+        0.49611092
+      ],
+      "weights_sha256": "cd54e4c4828c0aa064636d62c43c44db29d60c0de3a2eaf24dba6eb00b0e24b4",
+      "config_sha256": "8248821b9e714be43f3f753fab061efc7e6b6f8d728ac07ab71b1855b2406a81"
+    },
+    {
+      "key": "5b-cdwt",
+      "checkpoint": "nvidia/CodonFM-Encodon-5B-CDWT-v1",
+      "revision": "b67d4a70dafac4a1417fb32e7d02ef9ddf08370a",
+      "shape": [
+        4,
+        4096
+      ],
+      "embedding_ids": [
+        "row_normal",
+        "row_blank_split",
+        "row_normal",
+        "row_oversized"
+      ],
+      "scored_ids": [
+        "variant_00",
+        "variant_01"
+      ],
+      "llr": [
+        1.1123672,
+        0.55977774
+      ],
+      "weights_sha256": "c17276150e4ecebff4e19ed8a076da8ecc63ef7c7f64263b6cf0babde3ef82b5",
+      "config_sha256": "8248821b9e714be43f3f753fab061efc7e6b6f8d728ac07ab71b1855b2406a81"
+    }
+  ],
+  "finetuning": [
+    {
+      "strategy": "head_only_random",
+      "input": "ribonn_smoke.tsv",
+      "global_steps": [
+        1,
+        2
+      ],
+      "frozen_weight_verified": "model.embeddings.word_embeddings.weight",
+      "heldout_ids": [
+        "ENST00000338591.8",
+        "ENST00000435064.6"
+      ],
+      "finite_predictions": 2
+    },
+    {
+      "strategy": "lora",
+      "input": "synthetic_te_smoke.tsv",
+      "global_steps": [
+        1,
+        2
+      ],
+      "frozen_weight_verified": "model.embeddings.word_embeddings.weight",
+      "heldout_ids": [
+        "SYNTHETIC_TE_011",
+        "SYNTHETIC_TE_012"
+      ],
+      "finite_predictions": 2
+    }
+  ],
+  "embedding_comparison_context_length": 2048,
+  "embedding_comparison": {
+    "dataset": {
+      "name": "RiboNN 12-row smoke fixture",
+      "revision": "512fca642b6b7b61ae494ad83cfc2b72831636d2",
+      "label_file": "labels.csv",
+      "labels_sha256": "6935821a05adf68ffb4fe5de6726399f27647e05528ab2b0c85c51d131e5693b"
+    },
+    "reference": "independent functional test",
+    "protocol": "holdout",
+    "metric": "r2",
+    "n_labeled": 12,
+    "evaluation_sets": {
+      "test": {
+        "train_count": 8,
+        "test_count": 2,
+        "test_ids": [
+          "ENST00000338591.8",
+          "ENST00000435064.6"
+        ]
+      }
+    },
+    "results": [
+      {
+        "checkpoint": "nvidia/NV-CodonFM-Encodon-1B-v1",
+        "revision": "003013d9a764d2c8900cde9736749838cb30ffe2",
+        "runtime_revision": "f8e4c9984735f128d2f8a4a1a5519aec8e1896d6+blackwell-sdpa",
+        "by_split": {
+          "test": -0.42389062363857866
+        },
+        "mean": -0.42389062363857866,
+        "median": -0.42389062363857866,
+        "sd": null
+      },
+      {
+        "checkpoint": "nvidia/CodonFM-Encodon-5B-v1",
+        "revision": "e46dab6361bc8d909f85f113c0a894ce1455fac2",
+        "runtime_revision": "f8e4c9984735f128d2f8a4a1a5519aec8e1896d6+blackwell-sdpa",
+        "by_split": {
+          "test": -0.44834727701912636
+        },
+        "mean": -0.44834727701912636,
+        "median": -0.44834727701912636,
+        "sd": null
+      }
+    ],
+    "random_forest": {
+      "n_estimators": 100,
+      "max_depth": null,
+      "random_state": 42,
+      "n_jobs": 1
+    }
+  }
+}
