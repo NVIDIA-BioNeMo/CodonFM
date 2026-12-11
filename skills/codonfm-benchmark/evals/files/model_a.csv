@@ -1,0 +1,5 @@
+id,llr
+case-A,0.9
+control-A,0.1
+control-B,0.2
+case-B,0.8

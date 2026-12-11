@@ -147,9 +147,12 @@ class PublicSkillsTest(unittest.TestCase):
     def test_ribonn_legacy_data_and_source_folds(self):
         files = SKILLS / "codonfm-finetune/evals/files"
         out = self.tmp / "prepared.csv"
-        meta = json.loads(call("finetune", "prepare_ribonn", "--input", files / "ribonn_smoke.tsv", "--output", out))
+        fixtures = [p for p in (files / "ribonn_smoke.tsv", files / "synthetic_te_smoke.tsv") if p.is_file()]
+        self.assertEqual(len(fixtures), 1)
+        fixture = fixtures[0]
+        meta = json.loads(call("finetune", "prepare_ribonn", "--input", fixture, "--output", out))
         self.assertEqual(meta["split_counts"], {"train": 8, "val": 2, "test": 2})
-        with (files / "ribonn_smoke.tsv").open() as handle:
+        with fixture.open() as handle:
             source = {r["transcript_id"]: r for r in csv.DictReader(handle, delimiter="\t")}
         with out.open() as handle:
             for row in csv.DictReader(handle):

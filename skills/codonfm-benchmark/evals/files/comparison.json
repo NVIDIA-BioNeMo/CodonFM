@@ -1,0 +1,8 @@
+{
+  "dataset": {"name": "illustrative ID-alignment fixture", "revision": "fixture-v1", "labels": "labels.csv"},
+  "protocol": "cohort", "metric": "auroc",
+  "models": [
+    {"checkpoint": "example-A", "revision": "fixture-a", "runtime_revision": "synthetic", "scores_csv": "model_a.csv"},
+    {"checkpoint": "example-B", "revision": "fixture-b", "runtime_revision": "synthetic", "scores_csv": "model_b.csv"}
+  ]
+}

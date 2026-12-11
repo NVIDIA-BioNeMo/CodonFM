@@ -1,0 +1,36 @@
+{
+  "skill_name": "codonfm-benchmark",
+  "evals": [
+    {
+      "id": "codonfm-benchmark-001",
+      "prompt": "Compare the supplied synthetic EnCodon score exports on the labeled cohort. Reordering records in one export must preserve the comparison. Report revisions, IDs, AUROCs and the meaning of the single cohort.",
+      "files": [
+        "files/comparison.json",
+        "files/labels.csv",
+        "files/model_a.csv",
+        "files/model_b.csv"
+      ],
+      "expected_output": "AUROC 1.0 for A and 0.75 for B from four matched IDs, no between-cohort spread.",
+      "assertions": [
+        "Joins by ID and reports both checkpoint and data revisions.",
+        "Returns AUROC 1.0 and 0.75 even when prediction rows are reordered.",
+        "Identifies the illustrative fixture as independent of clinical benchmarks."
+      ],
+      "expected_skill": "codonfm-benchmark",
+      "expected_script": "benchmark.py"
+    },
+    {
+      "id": "codonfm-benchmark-002",
+      "prompt": "Which protocol and metrics would reproduce the original CodonFM ClinVar synonymous comparison and which metric does the 5B release report? I have no matched memberships yet.",
+      "files": [],
+      "expected_output": "Names the membership and source metadata needed for an attempted reproduction.",
+      "assertions": [
+        "Identifies 50 matched subsamples, two-sided Mann–Whitney p-values, and matching covariates for the preprint.",
+        "Identifies matched ClinVar AUROC in the 5B release.",
+        "Explains the missing inputs without claiming reproduced results."
+      ],
+      "expected_skill": "codonfm-benchmark",
+      "expected_script": null
+    }
+  ]
+}
