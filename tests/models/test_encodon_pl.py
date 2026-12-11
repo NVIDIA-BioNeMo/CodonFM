@@ -20,6 +20,7 @@ from unittest.mock import MagicMock, patch
 from dataclasses import dataclass
 from typing import Dict, Any
 
+from src.models.components import mha
 from src.models.encodon_pl import EncodonPL
 from src.data.metadata import MetadataFields
 
@@ -112,7 +113,11 @@ def sample_classification_batch():
 
 @pytest.fixture
 def mock_xformers_attention():
-    """Mock xformers memory_efficient_attention for testing"""
+    """Stub the CUDA-only stock kernel and use real CPU SDPA on the Blackwell patch."""
+    if hasattr(mha, "scaled_dot_product_attention"):
+        yield
+        return
+
     def mock_attention(query, key, value, attn_bias=None, p=0.0, **kwargs):
         # Simple mock implementation that returns the expected shape
         batch_size, seq_len, num_heads, head_dim = query.shape
