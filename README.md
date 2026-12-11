@@ -34,6 +34,7 @@ An accelerated version of the codebase is available in [BioNeMo Framework Recipe
 ## Table of Contents
 - [Pre-trained Models](#pre-trained-models)
 - [Repository Structure](#repository-structure)
+- [Agent skills](#agent-skills)
 - [Quickstart](#quickstart)
 - [Data](#data-)
 - [Running Training/Finetuning/Evaluation](#running-trainingfinetuningevaluation)
@@ -79,6 +80,17 @@ codon-fm/
 ├── env.example — sample env vars
 └── README.md — repo guide
 ```
+
+## Agent skills
+
+The skills support the original `26457c3` checkout, v1.1 and the current v2 runtime. Select the runtime and the checkpoint revision independently.
+
+| Task | Skill |
+| --- | --- |
+| Install CodonFM and verify weights | [codonfm-setup](skills/codonfm-setup/SKILL.md) |
+| Audit sequence CSVs and extract frozen embeddings | [codonfm-embed](skills/codonfm-embed/SKILL.md) |
+| Export ID-aligned masked-codon scores | [codonfm-score](skills/codonfm-score/SKILL.md) |
+| Prepare labeled data, fine-tune and resume | [codonfm-finetune](skills/codonfm-finetune/SKILL.md) |
 
 ## Quickstart
 To run the scripts in this repository, we recommend using the provided Docker setup.

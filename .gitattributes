@@ -1,0 +1,5 @@
+# Preserve the byte identity of the original CSV/TSV fixtures across Git clients.
+skills/codonfm-embed/evals/files/*.csv -text whitespace=trailing-space,space-before-tab,cr-at-eol
+skills/codonfm-score/evals/files/variants.csv -text whitespace=trailing-space,space-before-tab,cr-at-eol
+skills/codonfm-finetune/evals/files/variants_labeled.csv -text whitespace=trailing-space,space-before-tab,cr-at-eol
+skills/codonfm-finetune/evals/files/ribonn_smoke.tsv -text whitespace=trailing-space,space-before-tab,cr-at-eol
